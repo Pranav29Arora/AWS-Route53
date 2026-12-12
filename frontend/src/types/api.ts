@@ -1,0 +1,19 @@
+export interface HealthResponse {
+  status: string;
+  service: string;
+  environment: string;
+  database: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface ApiErrorPayload {
+  detail: string;
+  code?: string;
+}
