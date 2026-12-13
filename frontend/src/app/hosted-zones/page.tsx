@@ -3,6 +3,7 @@
 import Alert from "@cloudscape-design/components/alert";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
+import ButtonDropdown from "@cloudscape-design/components/button-dropdown";
 import CollectionPreferences from "@cloudscape-design/components/collection-preferences";
 import Header from "@cloudscape-design/components/header";
 import HelpPanel from "@cloudscape-design/components/help-panel";
@@ -21,8 +22,10 @@ import {
   ConsoleShell,
   useConsoleTools,
 } from "@/components/layout/ConsoleShell";
+import { useAuth } from "@/hooks/useAuth";
 import { useHostedZonesList } from "@/hooks/useHostedZones";
 import { useHostedZonesTableState } from "@/providers/HostedZonesTableStateProvider";
+import { useNotifications } from "@/providers/NotificationProvider";
 import type { HostedZoneSortField } from "@/services/hostedZonesApi";
 import type { HostedZone, ZoneType } from "@/types/hostedZone";
 
@@ -34,7 +37,9 @@ const ZONE_TYPE_OPTIONS: SelectProps.Option[] = [
 
 function HostedZonesTableContent() {
   const router = useRouter();
+  const { user } = useAuth();
   const { openTools } = useConsoleTools();
+  const { notify } = useNotifications();
   const {
     state,
     setSearch,
@@ -58,7 +63,10 @@ function HostedZonesTableContent() {
     page_size: state.pageSize,
   });
 
-  const items = useMemo(() => zonesQuery.data?.items ?? [], [zonesQuery.data?.items]);
+  const items = useMemo(
+    () => zonesQuery.data?.items ?? [],
+    [zonesQuery.data?.items]
+  );
   const total = zonesQuery.data?.total ?? 0;
   const totalPages = Math.max(1, zonesQuery.data?.total_pages ?? 1);
 
@@ -79,7 +87,7 @@ function HostedZonesTableContent() {
     () => [
       {
         id: "name",
-        header: "Domain name",
+        header: "Hosted zone name",
         sortingField: "name",
         cell: (item) => (
           <Link
@@ -95,6 +103,11 @@ function HostedZonesTableContent() {
         isRowHeader: true,
       },
       {
+        id: "tier",
+        header: "Tier",
+        cell: () => "Standard",
+      },
+      {
         id: "zone_type",
         header: "Type",
         sortingField: "zone_type",
@@ -107,9 +120,9 @@ function HostedZonesTableContent() {
         ),
       },
       {
-        id: "id",
-        header: "Hosted zone ID",
-        cell: (item) => <code>{item.id}</code>,
+        id: "created_by",
+        header: "Created by",
+        cell: () => user?.username ?? "Route 53",
       },
       {
         id: "record_count",
@@ -123,13 +136,20 @@ function HostedZonesTableContent() {
         cell: (item) => item.description || "-",
       },
       {
+        id: "id",
+        header: "Hosted zone ID",
+        cell: (item) => (
+          <code className="aws-nowrap-token">{item.id}</code>
+        ),
+      },
+      {
         id: "created_at",
         header: "Created",
         sortingField: "created_at",
         cell: (item) => new Date(item.created_at).toLocaleString(),
       },
     ],
-    [router]
+    [router, user?.username]
   );
 
   const isFiltered = Boolean(state.search.trim() || state.zoneType);
@@ -157,7 +177,7 @@ function HostedZonesTableContent() {
         wrapLines={state.wrapLines}
         stripedRows={state.stripedRows}
         columnDisplay={state.contentDisplay}
-        selectionType="single"
+        selectionType="multi"
         selectedItems={selectedItems}
         onSelectionChange={({ detail }) =>
           setSelectedItems(detail.selectedItems)
@@ -172,13 +192,21 @@ function HostedZonesTableContent() {
         header={
           <Header
             variant="h1"
-            counter={`(${total})`}
+            counter={zonesQuery.isLoading ? undefined : `(${total})`}
             info={
               <Link variant="info" onFollow={openTools}>
                 Info
               </Link>
             }
-            description="A hosted zone is a container for records, and records contain information about how you want to route traffic for a domain."
+            description={
+              <span>
+                Automatic mode is the current search behavior optimized for
+                best filter results.{" "}
+                <span style={{ textDecoration: "underline", textUnderlineOffset: "3px" }}>
+                  To change modes go to settings.
+                </span>
+              </span>
+            }
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button
@@ -189,10 +217,37 @@ function HostedZonesTableContent() {
                 />
                 <Button
                   disabled={!selectedZone}
+                  onClick={() => {
+                    if (selectedZone) {
+                      router.push(`/hosted-zones/${selectedZone.id}`);
+                    }
+                  }}
+                >
+                  View details
+                </Button>
+                <Button
+                  disabled={!selectedZone}
                   onClick={() => setEditModalOpen(true)}
                 >
                   Edit
                 </Button>
+                <ButtonDropdown
+                  disabled={!selectedZone}
+                  items={[
+                    { id: "tier-standard", text: "Standard tier (Active)" },
+                    { id: "tier-accelerated", text: "Accelerated (Simulated)" },
+                  ]}
+                  onItemClick={() =>
+                    notify({
+                      type: "info",
+                      header: "Hosted zone tier",
+                      content:
+                        "Tier management is simulated for console parity with AWS Route 53.",
+                    })
+                  }
+                >
+                  Manage tier
+                </ButtonDropdown>
                 <Button
                   disabled={!selectedZone}
                   onClick={() => setDeleteModalOpen(true)}
@@ -218,10 +273,12 @@ function HostedZonesTableContent() {
             <div className="aws-table-filters__search">
               <TextFilter
                 filteringText={state.search}
-                filteringPlaceholder="Find hosted zones by domain name, ID, or description"
+                filteringPlaceholder="Filter records by property or value"
                 filteringAriaLabel="Filter hosted zones"
                 countText={
-                  state.search.trim() ? `${total} match${total === 1 ? "" : "es"}` : undefined
+                  state.search.trim()
+                    ? `${total} match${total === 1 ? "" : "es"}`
+                    : undefined
                 }
                 onChange={({ detail }) => {
                   setSearch(detail.filteringText);
@@ -268,10 +325,10 @@ function HostedZonesTableContent() {
             pageSizePreference={{
               title: "Page size",
               options: [
-                { value: 10, label: "10 hosted zones" },
-                { value: 25, label: "25 hosted zones" },
-                { value: 50, label: "50 hosted zones" },
-                { value: 100, label: "100 hosted zones" },
+                { value: 10, label: "10 items" },
+                { value: 30, label: "30 items" },
+                { value: 50, label: "50 items" },
+                { value: 100, label: "100 items" },
               ],
             }}
             wrapLinesPreference={{
@@ -286,11 +343,13 @@ function HostedZonesTableContent() {
               title: "Column preferences",
               description: "Customize the columns visibility and order.",
               options: [
-                { id: "name", label: "Domain name", alwaysVisible: true },
+                { id: "name", label: "Hosted zone name", alwaysVisible: true },
+                { id: "tier", label: "Tier" },
                 { id: "zone_type", label: "Type" },
-                { id: "id", label: "Hosted zone ID" },
+                { id: "created_by", label: "Created by" },
                 { id: "record_count", label: "Record count" },
                 { id: "description", label: "Description" },
+                { id: "id", label: "Hosted zone ID" },
                 { id: "created_at", label: "Created" },
               ],
             }}
@@ -314,7 +373,7 @@ function HostedZonesTableContent() {
               <Box variant="p" color="inherit">
                 {isFiltered
                   ? "No hosted zones match your current search or filter criteria."
-                  : "Create a hosted zone to start routing DNS traffic for your domain."}
+                  : "There are no hosted zones created for this account."}
               </Box>
               {isFiltered ? (
                 <Button onClick={resetFilters}>Clear filters</Button>

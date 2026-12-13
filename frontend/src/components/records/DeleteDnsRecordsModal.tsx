@@ -87,6 +87,7 @@ export function DeleteDnsRecordsModal({
     <Modal
       visible={visible && records.length > 0}
       size="medium"
+      closeAriaLabel="Close delete records modal"
       onDismiss={handleClose}
       header={
         records.length === 1

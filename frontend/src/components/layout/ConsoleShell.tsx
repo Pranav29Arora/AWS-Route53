@@ -1,12 +1,12 @@
 "use client";
 
-import AppLayout, {
-  type AppLayoutProps,
-} from "@cloudscape-design/components/app-layout";
+import { type AppLayoutProps } from "@cloudscape-design/components/app-layout";
+import AppLayoutToolbar from "@cloudscape-design/components/app-layout-toolbar";
 import Box from "@cloudscape-design/components/box";
 import BreadcrumbGroup, {
   type BreadcrumbGroupProps,
 } from "@cloudscape-design/components/breadcrumb-group";
+import Button from "@cloudscape-design/components/button";
 import Flashbar from "@cloudscape-design/components/flashbar";
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import SpaceBetween from "@cloudscape-design/components/space-between";
@@ -19,6 +19,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { AwsConsoleFooter } from "@/components/layout/AwsConsoleFooter";
@@ -61,6 +62,20 @@ const DEFAULT_HELP_PANEL = (
   </HelpPanel>
 );
 
+function subscribeViewport(callback: () => void): () => void {
+  const mql = window.matchMedia("(min-width: 960px)");
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getIsDesktopViewport(): boolean {
+  return window.innerWidth >= 960;
+}
+
+function getServerDesktopViewport(): boolean {
+  return true;
+}
+
 export function ConsoleShell({
   children,
   breadcrumbs,
@@ -73,8 +88,30 @@ export function ConsoleShell({
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
   const { notifications } = useNotifications();
-  const [navigationOpen, setNavigationOpen] = useState(true);
-  const [toolsOpen, setToolsOpen] = useState(defaultToolsOpen);
+  const isDesktop = useSyncExternalStore(
+    subscribeViewport,
+    getIsDesktopViewport,
+    getServerDesktopViewport
+  );
+  const [navOverride, setNavOverride] = useState<boolean | null>(null);
+  const navigationOpen = navOverride ?? isDesktop;
+  const [activeDrawerId, setActiveDrawerId] = useState<string | null>(
+    defaultToolsOpen ? "help" : null
+  );
+  const [recordingActions, setRecordingActions] = useState(false);
+  const [cloudshellOpen, setCloudshellOpen] = useState(false);
+  const [shellInput, setShellInput] = useState("");
+  const [shellLines, setShellLines] = useState<string[]>([
+    "AWS CloudShell (Local Route 53 Sandbox — Region: us-east-1)",
+    'Type "help" or "aws route53 list-hosted-zones" and press Enter.',
+  ]);
+
+  useEffect(() => {
+    const onToggleShell = () => setCloudshellOpen((prev) => !prev);
+    window.addEventListener("r53-toggle-cloudshell", onToggleShell);
+    return () =>
+      window.removeEventListener("r53-toggle-cloudshell", onToggleShell);
+  }, []);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -82,12 +119,33 @@ export function ConsoleShell({
     }
   }, [isAuthenticated, isLoading, router]);
 
-  const openTools = useCallback(() => setToolsOpen(true), []);
-  const closeTools = useCallback(() => setToolsOpen(false), []);
+  const openTools = useCallback(() => setActiveDrawerId("help"), []);
+  const closeTools = useCallback(() => setActiveDrawerId(null), []);
   const toolsCtx = useMemo(
     () => ({ openTools, closeTools }),
     [openTools, closeTools]
   );
+
+  const handleShellCommand = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cmd = shellInput.trim();
+    if (!cmd) return;
+    if (cmd === "clear") {
+      setShellLines([]);
+      setShellInput("");
+      return;
+    }
+    const output =
+      cmd === "help"
+        ? "Available commands: aws route53 list-hosted-zones | whoami | clear"
+        : cmd.includes("list-hosted-zones")
+          ? '{"HostedZones": [{"Name": "example.com.", "CallerReference": "seed-public-1"}]}'
+          : cmd === "whoami"
+            ? "demo-admin @ 1234-5678-9012 (us-east-1)"
+            : `Executed "${cmd}" (simulated local CloudShell).`;
+    setShellLines((prev) => [...prev, `[demo-admin@cloudshell ~]$ ${cmd}`, output]);
+    setShellInput("");
+  };
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -110,7 +168,7 @@ export function ConsoleShell({
     <ConsoleToolsContext.Provider value={toolsCtx}>
       <div className="aws-console-wrapper">
         <AwsTopNav />
-        <AppLayout
+        <AppLayoutToolbar
           headerSelector="#aws-top-nav"
           footerSelector="#aws-console-footer"
           contentType={contentType}
@@ -118,18 +176,74 @@ export function ConsoleShell({
           disableContentPaddings={disableContentPaddings}
           stickyNotifications
           navigationOpen={navigationOpen}
-          onNavigationChange={({ detail }) => setNavigationOpen(detail.open)}
-          toolsOpen={toolsOpen}
-          onToolsChange={({ detail }) => setToolsOpen(detail.open)}
-          tools={tools ?? DEFAULT_HELP_PANEL}
+          onNavigationChange={({ detail }) => setNavOverride(detail.open)}
+          activeDrawerId={activeDrawerId}
+          onDrawerChange={({ detail }) => setActiveDrawerId(detail.activeDrawerId)}
+          drawers={[
+            {
+              id: "help",
+              content: tools ?? DEFAULT_HELP_PANEL,
+              trigger: { iconName: "status-info" },
+              ariaLabels: {
+                drawerName: "Help panel",
+                closeButton: "Close help panel",
+                triggerButton: "Open help panel",
+              },
+            },
+            {
+              id: "console-to-code",
+              content: (
+                <HelpPanel
+                  header={<h2>Console-to-Code</h2>}
+                >
+                  <SpaceBetween size="m">
+                    <Box variant="h4">
+                      Console-to-Code generates code for console actions
+                    </Box>
+                    <Box color="text-body-secondary">
+                      Console-to-Code records your actions and suggests optimal
+                      code in CLI, CDK, SDK, and CloudFormation formats.
+                    </Box>
+                    <Box variant="strong">Generate code in 4 simple steps</Box>
+                    <SpaceBetween size="xs">
+                      <div>
+                        <strong>Step 1: Start recording</strong> — Choose Start
+                        recording to capture your actions in the console.
+                      </div>
+                      <div>
+                        <strong>Step 2: Select actions</strong> — Select your
+                        recorded actions and review code.
+                      </div>
+                      <div>
+                        <strong>Step 3: Export code</strong> — Copy or download
+                        in CLI or SDK format.
+                      </div>
+                      <div>
+                        <strong>Step 4: Generate IaC code - optional</strong>
+                      </div>
+                    </SpaceBetween>
+                    <Button
+                      variant="primary"
+                      onClick={() => setRecordingActions((prev) => !prev)}
+                    >
+                      {recordingActions ? "Stop recording" : "Start recording"}
+                    </Button>
+                  </SpaceBetween>
+                </HelpPanel>
+              ),
+              trigger: { iconName: "script" },
+              ariaLabels: {
+                drawerName: "Console-to-Code",
+                closeButton: "Close Console-to-Code",
+                triggerButton: "Open Console-to-Code",
+              },
+            },
+          ]}
           ariaLabels={{
             navigation: "Route 53 navigation drawer",
             navigationClose: "Close navigation drawer",
             navigationToggle: "Open navigation drawer",
             notifications: "Notifications",
-            tools: "Help panel",
-            toolsClose: "Close help panel",
-            toolsToggle: "Open help panel",
           }}
           notifications={
             notifications.length > 0 ? (
@@ -151,6 +265,88 @@ export function ConsoleShell({
           navigation={<Route53SideNav />}
           content={children}
         />
+
+        {cloudshellOpen && (
+          <section
+            aria-label="AWS CloudShell"
+            style={{
+              position: "fixed",
+              left: 0,
+              right: 0,
+              bottom: 35,
+              height: 260,
+              background: "#111214",
+              color: "#e9ebed",
+              borderTop: "2px solid #414d5c",
+              zIndex: 1001,
+              display: "flex",
+              flexDirection: "column",
+              fontFamily: "Consolas, Monaco, 'Courier New', monospace",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "6px 16px",
+                background: "#1a1d21",
+                borderBottom: "1px solid #2d333b",
+                fontFamily: "inherit",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 13 }}>
+                <strong>CloudShell</strong>
+                <span style={{ color: "#75b4ee", borderBottom: "2px solid #75b4ee", paddingBottom: 2 }}>
+                  us-east-1
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close CloudShell"
+                onClick={() => setCloudshellOpen(false)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "#d5dbdb",
+                  fontSize: 18,
+                  cursor: "pointer",
+                }}
+              >
+                &times;
+              </button>
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", padding: "10px 16px", fontSize: 12.5 }}>
+              {shellLines.map((line, i) => (
+                <div key={i} style={{ marginBottom: 4 }}>
+                  {line}
+                </div>
+              ))}
+              <form
+                onSubmit={handleShellCommand}
+                style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}
+              >
+                <span style={{ color: "#75b4ee" }}>[demo-admin@cloudshell ~]$</span>
+                <input
+                  type="text"
+                  value={shellInput}
+                  onChange={(e) => setShellInput(e.target.value)}
+                  placeholder="Type help or aws route53 list-hosted-zones"
+                  style={{
+                    flex: 1,
+                    background: "transparent",
+                    border: "none",
+                    outline: "none",
+                    color: "#ffffff",
+                    fontFamily: "inherit",
+                    fontSize: 12.5,
+                  }}
+                />
+              </form>
+            </div>
+          </section>
+        )}
+
         <AwsConsoleFooter />
       </div>
     </ConsoleToolsContext.Provider>

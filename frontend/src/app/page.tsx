@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { Route53LandingPage } from "@/components/landing/Route53LandingPage";
 
 export default function HomePage() {
-  redirect("/hosted-zones");
+  return <Route53LandingPage />;
 }

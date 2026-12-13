@@ -7,6 +7,7 @@ import Checkbox from "@cloudscape-design/components/checkbox";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
 import FormField from "@cloudscape-design/components/form-field";
 import Input from "@cloudscape-design/components/input";
+import Link from "@cloudscape-design/components/link";
 import Select, { type SelectProps } from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Textarea from "@cloudscape-design/components/textarea";
@@ -74,6 +75,7 @@ interface DnsRecordFormFieldsProps {
   ttlError?: string | null;
   setIdError?: string | null;
   aliasError?: string | null;
+  onOpenInfo?: () => void;
   onChange: (next: RecordDraft) => void;
 }
 
@@ -87,6 +89,7 @@ export function DnsRecordFormFields({
   ttlError,
   setIdError,
   aliasError,
+  onOpenInfo,
   onChange,
 }: DnsRecordFormFieldsProps) {
   const typeMeta = getRecordTypeMeta(draft.recordType);
@@ -142,6 +145,13 @@ export function DnsRecordFormFields({
       <ColumnLayout columns={2}>
         <FormField
           label="Record name"
+          info={
+            onOpenInfo ? (
+              <Link variant="info" onFollow={onOpenInfo}>
+                Info
+              </Link>
+            ) : undefined
+          }
           description={
             <span>
               Leave blank for the zone apex. Resulting FQDN:{" "}
@@ -150,19 +160,45 @@ export function DnsRecordFormFields({
           }
           errorText={nameError}
         >
-          <Input
-            value={draft.name}
-            disabled={disabled || isSystemRecord}
-            placeholder="subdomain (or leave blank for root)"
-            onChange={({ detail }) =>
-              onChange({ ...draft, name: detail.value })
-            }
-          />
+          <div style={{ display: "flex", alignItems: "stretch", gap: 6 }}>
+            <div style={{ flex: 1 }}>
+              <Input
+                value={draft.name}
+                disabled={disabled || isSystemRecord}
+                placeholder="subdomain"
+                onChange={({ detail }) =>
+                  onChange({ ...draft, name: detail.value })
+                }
+              />
+            </div>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                padding: "0 10px",
+                borderRadius: 8,
+                border: "1px solid #d5dbdb",
+                backgroundColor: "#f2f3f3",
+                color: "#414d5c",
+                fontSize: 13,
+                whiteSpace: "nowrap",
+              }}
+            >
+              .{zoneName.replace(/\.$/, "")}
+            </span>
+          </div>
         </FormField>
 
         <FormField
           label="Record type"
-          description={typeMeta.description}
+          info={
+            onOpenInfo ? (
+              <Link variant="info" onFollow={onOpenInfo}>
+                Info
+              </Link>
+            ) : undefined
+          }
+          description="Choose the DNS record type for this resource record set."
         >
           <Select
             selectedOption={selectedTypeOption}
@@ -185,7 +221,14 @@ export function DnsRecordFormFields({
       {typeMeta.supportsAlias && !isSystemRecord && (
         <FormField
           label="Alias"
-          description="Route traffic to a simulated AWS resource target instead of static IP/hostname values."
+          info={
+            onOpenInfo ? (
+              <Link variant="info" onFollow={onOpenInfo}>
+                Info
+              </Link>
+            ) : undefined
+          }
+          description="Route traffic to an AWS resource target instead of static IP/hostname values."
         >
           <Toggle
             checked={draft.isAlias}
@@ -194,7 +237,7 @@ export function DnsRecordFormFields({
               onChange({ ...draft, isAlias: detail.checked })
             }
           >
-            Alias to simulated AWS endpoint
+            Alias
           </Toggle>
         </FormField>
       )}
@@ -264,6 +307,13 @@ export function DnsRecordFormFields({
         <ColumnLayout columns={2}>
           <FormField
             label="Value"
+            info={
+              onOpenInfo ? (
+                <Link variant="info" onFollow={onOpenInfo}>
+                  Info
+                </Link>
+              ) : undefined
+            }
             description={typeMeta.description}
             constraintText={
               typeMeta.multiValue
@@ -285,6 +335,13 @@ export function DnsRecordFormFields({
 
           <FormField
             label="TTL (seconds)"
+            info={
+              onOpenInfo ? (
+                <Link variant="info" onFollow={onOpenInfo}>
+                  Info
+                </Link>
+              ) : undefined
+            }
             description="The amount of time that recursive resolvers cache information about this record."
             errorText={ttlError}
             controlId={`ttl-input-${draft.key}`}
@@ -301,7 +358,7 @@ export function DnsRecordFormFields({
                   onChange({ ...draft, ttlText: detail.value })
                 }
               />
-              <SpaceBetween direction="horizontal" size="xxs">
+              <div className="aws-ttl-presets">
                 {TTL_PRESET_OPTIONS.map((preset) => (
                   <Button
                     key={preset.value}
@@ -315,7 +372,7 @@ export function DnsRecordFormFields({
                     {preset.value}s
                   </Button>
                 ))}
-              </SpaceBetween>
+              </div>
             </SpaceBetween>
           </FormField>
         </ColumnLayout>
@@ -324,7 +381,14 @@ export function DnsRecordFormFields({
       <ColumnLayout columns={2}>
         <FormField
           label="Routing policy"
-          description="Simple routing is primary; additional policies store simulated routing metadata."
+          info={
+            onOpenInfo ? (
+              <Link variant="info" onFollow={onOpenInfo}>
+                Info
+              </Link>
+            ) : undefined
+          }
+          description="Choose how Route 53 responds to queries."
         >
           <Select
             selectedOption={selectedRoutingOption}
@@ -346,10 +410,10 @@ export function DnsRecordFormFields({
         <FormField
           label={
             <span>
-              Health check ID <i>- optional (mock)</i>
+              Health check ID <i>- optional</i>
             </span>
           }
-          description="Associate a simulated Route 53 health check."
+          description="Associate a Route 53 health check with this record."
         >
           <Select
             selectedOption={selectedHealthCheckOption}

@@ -12,6 +12,13 @@ export interface AuthSession {
 }
 
 export interface LoginPayload {
+  email?: string;
+  username?: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  username: string;
   email: string;
   password: string;
 }

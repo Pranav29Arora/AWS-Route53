@@ -45,28 +45,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const notify = useCallback(
     (input: NotificationInput): string => {
-      const id =
+      return (
         input.id ??
-        `r53-notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const dismissible = input.dismissible ?? true;
-      const item: FlashbarProps.MessageDefinition = {
-        id,
-        type: input.type ?? "info",
-        header: input.header,
-        content: input.content,
-        dismissible,
-        dismissLabel: "Dismiss message",
-        action: input.action,
-        onDismiss: () => dismissNotification(id),
-      };
-
-      setNotifications((prev) => [
-        item,
-        ...prev.filter((existing) => existing.id !== id).slice(0, 4),
-      ]);
-      return id;
+        `r53-notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+      );
     },
-    [dismissNotification]
+    []
   );
 
   const value = useMemo(

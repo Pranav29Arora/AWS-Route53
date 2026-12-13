@@ -24,8 +24,14 @@ import {
   fetchCurrentSession,
   loginWithEmail,
   logoutSession,
+  registerAccount,
 } from "@/services/authApi";
-import type { AuthSession, LoginPayload, UserProfile } from "@/types/auth";
+import type {
+  AuthSession,
+  LoginPayload,
+  RegisterPayload,
+  UserProfile,
+} from "@/types/auth";
 
 export const AUTH_QUERY_KEY = ["auth", "me"] as const;
 
@@ -35,8 +41,10 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   isLoggingIn: boolean;
+  isRegistering: boolean;
   isLoggingOut: boolean;
   login: (payload: LoginPayload) => Promise<AuthSession>;
+  register: (payload: RegisterPayload) => Promise<AuthSession>;
   logout: () => Promise<void>;
 }
 
@@ -77,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         predicate: (q) => q.queryKey[0] !== "auth" && q.queryKey[0] !== "health",
       });
 
-      if (pathname !== "/login") {
+      if (pathname !== "/login" && pathname !== "/signup" && pathname !== "/") {
         notify({
           type: "warning",
           header:
@@ -110,6 +118,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  const registerMutation = useMutation<AuthSession, ApiClientError, RegisterPayload>({
+    mutationFn: async (payload) => {
+      await registerAccount(payload);
+      return loginWithEmail({
+        email: payload.email,
+        password: payload.password,
+      });
+    },
+    onSuccess: (session) => {
+      queryClient.setQueryData(AUTH_QUERY_KEY, session);
+      notify({
+        type: "success",
+        header: `Account created for ${session.user.username}`,
+        content: `Saved ${session.user.email} in SQLite and signed you in.`,
+      });
+      router.replace("/hosted-zones");
+    },
+  });
+
   const logoutMutation = useMutation<void, ApiClientError, void>({
     mutationFn: logoutSession,
     onSettled: () => {
@@ -131,6 +158,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [loginMutation]
   );
 
+  const register = useCallback(
+    (payload: RegisterPayload) => registerMutation.mutateAsync(payload),
+    [registerMutation]
+  );
+
   const logout = useCallback(
     () => logoutMutation.mutateAsync(),
     [logoutMutation]
@@ -145,16 +177,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: sessionQuery.isLoading,
       isAuthenticated: Boolean(sessionData?.user),
       isLoggingIn: loginMutation.isPending,
+      isRegistering: registerMutation.isPending,
       isLoggingOut: logoutMutation.isPending,
       login,
+      register,
       logout,
     }),
     [
       sessionData,
       sessionQuery.isLoading,
       loginMutation.isPending,
+      registerMutation.isPending,
       logoutMutation.isPending,
       login,
+      register,
       logout,
     ]
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { applyMode, Mode } from "@cloudscape-design/global-styles";
+import { applyDensity, applyMode, Density, Mode } from "@cloudscape-design/global-styles";
 import {
   createContext,
   useCallback,
@@ -49,6 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyMode(themeMode === "dark" ? Mode.Dark : Mode.Light);
+    applyDensity(Density.Compact);
   }, [themeMode]);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {

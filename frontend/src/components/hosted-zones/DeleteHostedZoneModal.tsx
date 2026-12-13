@@ -81,6 +81,7 @@ export function DeleteHostedZoneModal({
   return (
     <Modal
       visible={visible && Boolean(zone)}
+      closeAriaLabel="Close delete hosted zone modal"
       onDismiss={handleClose}
       header={`Delete ${zone?.name ?? "hosted zone"}?`}
       footer={
@@ -126,10 +127,13 @@ export function DeleteHostedZoneModal({
           {errorText && <Alert type="error">{errorText}</Alert>}
 
           <KeyValuePairs
-            columns={3}
+            columns={2}
             items={[
               { label: "Domain name", value: zone.name },
-              { label: "Hosted zone ID", value: <code>{zone.id}</code> },
+              {
+                label: "Hosted zone ID",
+                value: <code className="aws-nowrap-token">{zone.id}</code>,
+              },
               { label: "Record count", value: String(zone.record_count) },
             ]}
           />

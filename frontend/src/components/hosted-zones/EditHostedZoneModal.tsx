@@ -77,6 +77,7 @@ export function EditHostedZoneModal({
   return (
     <Modal
       visible={visible && Boolean(zone)}
+      closeAriaLabel="Close edit hosted zone modal"
       onDismiss={handleClose}
       header={`Edit hosted zone: ${zone?.name ?? ""}`}
       footer={

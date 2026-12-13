@@ -230,7 +230,11 @@ def update_hosted_zone(
     zone = _get_owned_zone_or_raise(db, user=user, zone_id=zone_id)
     if "description" in payload.model_fields_set:
         zone.description = payload.description.strip() if payload.description else None
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(zone)
     return get_hosted_zone(db, user=user, zone_id=zone.id)
 

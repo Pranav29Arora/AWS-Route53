@@ -11,10 +11,10 @@ import Header from "@cloudscape-design/components/header";
 import HelpPanel from "@cloudscape-design/components/help-panel";
 import Input from "@cloudscape-design/components/input";
 import Link from "@cloudscape-design/components/link";
-import RadioGroup from "@cloudscape-design/components/radio-group";
 import Select, { type SelectProps } from "@cloudscape-design/components/select";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Textarea from "@cloudscape-design/components/textarea";
+import Tiles from "@cloudscape-design/components/tiles";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
@@ -59,6 +59,8 @@ function CreateHostedZoneFormContent() {
   const [domainName, setDomainName] = useState("");
   const [description, setDescription] = useState("");
   const [zoneType, setZoneType] = useState<ZoneType>("PUBLIC");
+  const [zoneTier, setZoneTier] = useState<"STANDARD" | "ADVANCED">("STANDARD");
+  const [tags, setTags] = useState<{ key: string; value: string }[]>([]);
   const [vpcRegion, setVpcRegion] = useState<SelectProps.Option>(
     AWS_REGION_OPTIONS[0]
   );
@@ -122,7 +124,6 @@ function CreateHostedZoneFormContent() {
                 Info
               </Link>
             }
-            description="A hosted zone is a container for records, and records contain information about how you want to route traffic for a specific domain, such as example.com, and its subdomains."
           >
             Create hosted zone
           </Header>
@@ -152,14 +153,24 @@ function CreateHostedZoneFormContent() {
         <SpaceBetween size="l">
           <Container
             header={
-              <Header variant="h2">Hosted zone configuration</Header>
+              <Header
+                variant="h2"
+                description="A hosted zone is a container that holds information about how you want to route traffic for a domain, such as example.com, and its subdomains."
+              >
+                Hosted zone configuration
+              </Header>
             }
           >
             <SpaceBetween size="l">
               <FormField
                 label="Domain name"
-                description="Enter the name of the domain that you want to route traffic for. You can't create a hosted zone for a top-level domain (such as .com)."
-                constraintText="For example: example.com or app.example.com"
+                info={
+                  <Link variant="info" onFollow={openTools}>
+                    Info
+                  </Link>
+                }
+                description="This is the name of the domain that you want to route traffic for."
+                constraintText={'Valid characters: a-z, 0-9, ! " # $ % & \' ( ) * + , - / : ; < = > ? @ [ \\ ] ^ _ ` { | } . ~'}
                 errorText={domainError}
               >
                 <Input
@@ -180,13 +191,18 @@ function CreateHostedZoneFormContent() {
                     Description <i>- optional</i>
                   </span>
                 }
-                description="Add a comment or notes about how you intend to use this hosted zone."
-                constraintText={`${description.length}/256 characters`}
+                info={
+                  <Link variant="info" onFollow={openTools}>
+                    Info
+                  </Link>
+                }
+                description="This value lets you distinguish hosted zones that have the same name."
+                constraintText={`The description can have up to 256 characters. ${description.length}/256`}
               >
                 <Textarea
                   value={description}
                   disabled={createMutation.isPending}
-                  placeholder="Primary production domain"
+                  placeholder="The hosted zone is used for..."
                   rows={3}
                   onChange={({ detail }) => setDescription(detail.value)}
                 />
@@ -194,9 +210,15 @@ function CreateHostedZoneFormContent() {
 
               <FormField
                 label="Type"
-                description="Choose whether you want to route traffic on the internet or within an Amazon VPC. You can't change the type after creation."
+                info={
+                  <Link variant="info" onFollow={openTools}>
+                    Info
+                  </Link>
+                }
+                description="The type indicates whether you want to route traffic on the internet or in an Amazon VPC."
               >
-                <RadioGroup
+                <Tiles
+                  columns={2}
                   value={zoneType}
                   onChange={({ detail }) =>
                     setZoneType(detail.value as ZoneType)
@@ -206,17 +228,162 @@ function CreateHostedZoneFormContent() {
                       value: "PUBLIC",
                       label: "Public hosted zone",
                       description:
-                        "Route traffic on the internet. Route 53 automatically assigns 4 name servers and creates default NS and SOA records.",
+                        "A public hosted zone determines how traffic is routed on the internet.",
                     },
                     {
                       value: "PRIVATE",
                       label: "Private hosted zone",
                       description:
-                        "Route traffic within one or more Amazon VPCs (simulated locally for demonstration).",
+                        "A private hosted zone determines how traffic is routed within an Amazon VPC.",
                     },
                   ]}
                 />
               </FormField>
+
+              <FormField
+                label="Tier"
+                description={
+                  <span>
+                    Choose the tier for this hosted zone. Advanced offers
+                    additional features to protect your hosted zone from risky
+                    changes.{" "}
+                    <Link
+                      external
+                      href="https://aws.amazon.com/route53/pricing/"
+                    >
+                      View pricing
+                    </Link>
+                  </span>
+                }
+              >
+                <Tiles
+                  columns={2}
+                  value={zoneTier}
+                  onChange={({ detail }) =>
+                    setZoneTier(detail.value as "STANDARD" | "ADVANCED")
+                  }
+                  items={[
+                    {
+                      value: "STANDARD",
+                      label: "Standard",
+                      description: (
+                        <div>
+                          <div>
+                            A container for records that route traffic to your
+                            domain and its subdomains. Includes:
+                          </div>
+                          <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>
+                            <li>Record set protection</li>
+                            <li>Name server integrity checks</li>
+                          </ul>
+                        </div>
+                      ),
+                    },
+                    {
+                      value: "ADVANCED",
+                      label: "Advanced",
+                      description: (
+                        <div>
+                          <div>
+                            Offers additional guardrails and resilience
+                            features:
+                          </div>
+                          <ul style={{ margin: "4px 0 0 16px", padding: 0 }}>
+                            <li>Record/delegation deletion checks</li>
+                            <li>365 days of change history</li>
+                          </ul>
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
+              </FormField>
+            </SpaceBetween>
+          </Container>
+
+          <Container
+            header={
+              <Header
+                variant="h2"
+                info={
+                  <Link variant="info" onFollow={openTools}>
+                    Info
+                  </Link>
+                }
+                description="Apply tags to hosted zones to help organize and identify them."
+              >
+                Tags
+              </Header>
+            }
+          >
+            <SpaceBetween size="m">
+              {tags.length === 0 ? (
+                <Box color="text-body-secondary">
+                  No tags associated with the resource.
+                </Box>
+              ) : (
+                <SpaceBetween size="s">
+                  {tags.map((tag, idx) => (
+                    <ColumnLayout key={`tag-${idx}`} columns={3}>
+                      <FormField label="Key">
+                        <Input
+                          value={tag.key}
+                          placeholder="Environment"
+                          disabled={createMutation.isPending}
+                          onChange={({ detail }) =>
+                            setTags((prev) =>
+                              prev.map((t, i) =>
+                                i === idx ? { ...t, key: detail.value } : t
+                              )
+                            )
+                          }
+                        />
+                      </FormField>
+                      <FormField label="Value - optional">
+                        <Input
+                          value={tag.value}
+                          placeholder="production"
+                          disabled={createMutation.isPending}
+                          onChange={({ detail }) =>
+                            setTags((prev) =>
+                              prev.map((t, i) =>
+                                i === idx ? { ...t, value: detail.value } : t
+                              )
+                            )
+                          }
+                        />
+                      </FormField>
+                      <FormField label="Action">
+                        <Button
+                          formAction="none"
+                          disabled={createMutation.isPending}
+                          onClick={() =>
+                            setTags((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          Remove
+                        </Button>
+                      </FormField>
+                    </ColumnLayout>
+                  ))}
+                </SpaceBetween>
+              )}
+              <SpaceBetween size="xxs">
+                <div>
+                  <Button
+                    formAction="none"
+                    disabled={createMutation.isPending || tags.length >= 50}
+                    onClick={() =>
+                      setTags((prev) => [...prev, { key: "", value: "" }])
+                    }
+                  >
+                    Add tag
+                  </Button>
+                </div>
+                <Box fontSize="body-s" color="text-body-secondary">
+                  You can add up to {50 - tags.length} more tags.
+                </Box>
+              </SpaceBetween>
             </SpaceBetween>
           </Container>
 
@@ -278,7 +445,6 @@ export default function CreateHostedZonePage() {
   return (
     <ConsoleShell
       contentType="form"
-      maxContentWidth={960}
       breadcrumbs={[
         { text: "Route 53", href: "/dashboard" },
         { text: "Hosted zones", href: "/hosted-zones" },

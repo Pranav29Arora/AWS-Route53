@@ -177,6 +177,40 @@ export function getRecordTypeMeta(type: RecordType): RecordTypeMeta {
   );
 }
 
+export function validateRecordNameClient(
+  rawName: string,
+  zoneName: string
+): string | null {
+  const zoneBare = zoneName.replace(/\.$/, "").toLowerCase();
+  const cleaned = rawName.trim().toLowerCase();
+  if (!cleaned || cleaned === "@" || cleaned === zoneBare || cleaned === `${zoneBare}.`) {
+    return null;
+  }
+  const candidateBare = cleaned.endsWith(".") ? cleaned.slice(0, -1) : cleaned;
+  let fqdnBare: string;
+  if (candidateBare.endsWith(`.${zoneBare}`)) {
+    fqdnBare = candidateBare;
+  } else if (candidateBare.includes(".") && cleaned.endsWith(".")) {
+    return `Record name "${rawName}" is outside hosted zone "${zoneName}".`;
+  } else {
+    fqdnBare = `${candidateBare}.${zoneBare}`;
+  }
+  if (fqdnBare.length > 253 || fqdnBare.includes("..")) {
+    return `Record name "${rawName}" exceeds DNS length or syntax limits.`;
+  }
+  const labels = fqdnBare.split(".");
+  const labelRe = /^(?:\*|[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?)$/;
+  for (let i = 0; i < labels.length; i += 1) {
+    if (labels[i] === "*" && i !== 0) {
+      return "Wildcard '*' is only allowed as the leftmost label of a record name.";
+    }
+    if (!labelRe.test(labels[i])) {
+      return `Invalid label "${labels[i]}" in record name "${rawName}".`;
+    }
+  }
+  return null;
+}
+
 export function previewRecordFqdn(rawName: string, zoneName: string): string {
   const zoneBare = zoneName.replace(/\.$/, "").toLowerCase();
   const cleaned = rawName.trim().toLowerCase();

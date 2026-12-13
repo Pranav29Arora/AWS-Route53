@@ -30,10 +30,12 @@ import type { CreateDnsRecordPayload } from "@/types/dnsRecord";
 import {
   parseValuesText,
   previewRecordFqdn,
+  validateRecordNameClient,
   validateRecordValuesClient,
 } from "@/utils/dnsValidation";
 
 interface DraftErrors {
+  name?: string;
   values?: string;
   ttl?: string;
   setId?: string;
@@ -113,8 +115,16 @@ function QuickCreateRecordsContent({ zoneId }: { zoneId: string }) {
 
     for (const draft of drafts) {
       const rowErr: DraftErrors = {};
+      const nameErr = validateRecordNameClient(draft.name, zone.name);
+      if (nameErr) rowErr.name = nameErr;
+
       const fqdn = previewRecordFqdn(draft.name, zone.name);
       const parsedValues = parseValuesText(draft.valuesText);
+
+      if (draft.recordType === "CNAME" && fqdn === zone.name.toLowerCase()) {
+        rowErr.name =
+          "CNAME records cannot be created at the root zone apex. Enter a subdomain such as www.";
+      }
 
       if (draft.isAlias) {
         if (!draft.aliasDnsName.trim() || !draft.aliasHostedZoneId.trim()) {
@@ -262,10 +272,12 @@ function QuickCreateRecordsContent({ zoneId }: { zoneId: string }) {
                   draft={draft}
                   zoneName={zone.name}
                   disabled={batchMutation.isPending}
+                  nameError={errs.name}
                   valuesError={errs.values}
                   ttlError={errs.ttl}
                   setIdError={errs.setId}
                   aliasError={errs.alias}
+                  onOpenInfo={openTools}
                   onChange={(next) => handleUpdateDraft(index, next)}
                 />
               </Container>
@@ -297,7 +309,6 @@ export default function CreateRecordPage() {
   return (
     <ConsoleShell
       contentType="form"
-      maxContentWidth={1024}
       breadcrumbs={[
         { text: "Route 53", href: "/dashboard" },
         { text: "Hosted zones", href: "/hosted-zones" },

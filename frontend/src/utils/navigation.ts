@@ -11,33 +11,73 @@ export interface ConsoleSearchItem {
 
 export const ROUTE53_SIDE_NAV_ITEMS: SideNavigationProps.Item[] = [
   { type: "link", text: "Dashboard", href: "/dashboard" },
-  { type: "divider" },
+  { type: "link", text: "Hosted zones", href: "/hosted-zones" },
+  { type: "link", text: "Health checks", href: "/health-checks" },
+  { type: "link", text: "Profiles", href: "/profiles" },
   {
     type: "section",
-    text: "DNS management",
-    defaultExpanded: true,
-    items: [{ type: "link", text: "Hosted zones", href: "/hosted-zones" }],
-  },
-  {
-    type: "section",
-    text: "Traffic management",
-    defaultExpanded: true,
-    items: [{ type: "link", text: "Traffic policies", href: "/traffic-policies" }],
-  },
-  {
-    type: "section",
-    text: "Availability monitoring",
-    defaultExpanded: true,
-    items: [{ type: "link", text: "Health checks", href: "/health-checks" }],
-  },
-  {
-    type: "section",
-    text: "Resolver",
+    text: "Global Resolver",
     defaultExpanded: true,
     items: [
-      { type: "link", text: "Resolver", href: "/resolver" },
-      { type: "link", text: "Profiles", href: "/profiles" },
+      {
+        type: "link",
+        text: "Global resolvers",
+        href: "/resolver?view=global",
+      },
+      {
+        type: "link",
+        text: "Shared DNS views",
+        href: "/resolver?view=shared",
+      },
     ],
+  },
+  {
+    type: "section",
+    text: "VPC Resolver",
+    defaultExpanded: true,
+    items: [
+      { type: "link", text: "VPCs", href: "/resolver?view=vpcs" },
+      { type: "link", text: "Inbound endpoints", href: "/resolver?view=inbound" },
+      { type: "link", text: "Outbound endpoints", href: "/resolver?view=outbound" },
+      { type: "link", text: "Rules", href: "/resolver?view=rules" },
+      { type: "link", text: "Query logging", href: "/resolver?view=query-logging" },
+      { type: "link", text: "Outposts", href: "/resolver?view=outposts" },
+    ],
+  },
+  {
+    type: "section",
+    text: "Domains",
+    defaultExpanded: true,
+    items: [
+      { type: "link", text: "Registered domains", href: "/domains?view=registered" },
+      { type: "link", text: "Requests", href: "/domains?view=requests" },
+    ],
+  },
+  {
+    type: "section",
+    text: "IP-based routing",
+    defaultExpanded: true,
+    items: [{ type: "link", text: "CIDR collections", href: "/traffic-policies?view=cidr" }],
+  },
+  {
+    type: "section",
+    text: "Traffic flow",
+    defaultExpanded: true,
+    items: [
+      { type: "link", text: "Traffic policies", href: "/traffic-policies" },
+      { type: "link", text: "Policy records", href: "/traffic-policies?view=records" },
+    ],
+  },
+  { type: "divider" },
+  {
+    type: "link",
+    text: "DNS Firewall",
+    href: "/resolver?view=firewall",
+  },
+  {
+    type: "link",
+    text: "Application Recovery Controller",
+    href: "/health-checks?view=arc",
   },
 ];
 
@@ -53,7 +93,7 @@ export const CONSOLE_SEARCH_ITEMS: ConsoleSearchItem[] = [
   {
     value: "Dashboard",
     label: "Route 53 Dashboard",
-    description: "Overview of hosted zones, health checks, and DNS operations",
+    description: "Overview of hosted zones, domain registration, and notifications",
     href: "/dashboard",
     category: "Route 53",
     tags: ["overview", "summary", "home"],
@@ -77,7 +117,7 @@ export const CONSOLE_SEARCH_ITEMS: ConsoleSearchItem[] = [
   {
     value: "Resolver",
     label: "Route 53 Resolver",
-    description: "Manage inbound/outbound VPC endpoints and forwarding rules",
+    description: "Manage Global Resolver, VPCs, endpoints, and forwarding rules",
     href: "/resolver",
     category: "Route 53",
     tags: ["vpc", "hybrid", "forwarding"],

@@ -42,10 +42,12 @@ interface HostedZonesTableStateContextValue {
 const DEFAULT_CONTENT_DISPLAY: ReadonlyArray<CollectionPreferencesProps.ContentDisplayItem> =
   [
     { id: "name", visible: true },
+    { id: "tier", visible: true },
     { id: "zone_type", visible: true },
-    { id: "id", visible: true },
+    { id: "created_by", visible: true },
     { id: "record_count", visible: true },
     { id: "description", visible: true },
+    { id: "id", visible: true },
     { id: "created_at", visible: false },
   ];
 
@@ -55,7 +57,7 @@ const INITIAL_STATE: HostedZonesTableState = {
   sortBy: "name",
   sortDescending: false,
   page: 1,
-  pageSize: 25,
+  pageSize: 30,
   wrapLines: false,
   stripedRows: false,
   contentDisplay: DEFAULT_CONTENT_DISPLAY,

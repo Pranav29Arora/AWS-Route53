@@ -19,6 +19,7 @@ import type { DnsRecord } from "@/types/dnsRecord";
 import {
   parseValuesText,
   previewRecordFqdn,
+  validateRecordNameClient,
   validateRecordValuesClient,
 } from "@/utils/dnsValidation";
 
@@ -78,6 +79,7 @@ export function EditDnsRecordModal({
   );
   const [prevRecordKey, setPrevRecordKey] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [valuesError, setValuesError] = useState<string | null>(null);
   const [ttlError, setTtlError] = useState<string | null>(null);
   const [setIdError, setSetIdError] = useState<string | null>(null);
@@ -88,6 +90,7 @@ export function EditDnsRecordModal({
     setPrevRecordKey(currentKey);
     setDraft(recordToDraft(record, zoneName));
     setErrorBanner(null);
+    setNameError(null);
     setValuesError(null);
     setTtlError(null);
     setSetIdError(null);
@@ -103,12 +106,26 @@ export function EditDnsRecordModal({
   const handleSave = async () => {
     if (!record) return;
     setErrorBanner(null);
+    setNameError(null);
     setValuesError(null);
     setTtlError(null);
     setSetIdError(null);
     setAliasError(null);
 
     const fqdn = previewRecordFqdn(draft.name, zoneName);
+    if (!record.is_system_record) {
+      const nErr = validateRecordNameClient(draft.name, zoneName);
+      if (nErr) {
+        setNameError(nErr);
+        return;
+      }
+      if (draft.recordType === "CNAME" && fqdn === zoneName.toLowerCase()) {
+        setNameError(
+          "CNAME records cannot be created at the root zone apex. Enter a subdomain such as www."
+        );
+        return;
+      }
+    }
     const parsedValues = parseValuesText(draft.valuesText);
 
     if (draft.isAlias) {
@@ -196,6 +213,7 @@ export function EditDnsRecordModal({
     <Modal
       visible={visible && Boolean(record)}
       size="large"
+      closeAriaLabel="Close edit record modal"
       onDismiss={handleClose}
       header={`Edit record: ${record?.name ?? ""} (${record?.record_type ?? ""})`}
       footer={
@@ -235,6 +253,7 @@ export function EditDnsRecordModal({
             zoneName={zoneName}
             disabled={updateMutation.isPending}
             isSystemRecord={record.is_system_record}
+            nameError={nameError}
             valuesError={valuesError}
             ttlError={ttlError}
             setIdError={setIdError}
@@ -242,6 +261,7 @@ export function EditDnsRecordModal({
             onChange={(next) => {
               setDraft(next);
               setErrorBanner(null);
+              setNameError(null);
               setValuesError(null);
               setTtlError(null);
               setSetIdError(null);

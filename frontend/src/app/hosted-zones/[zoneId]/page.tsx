@@ -90,7 +90,7 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
   const [sortDesc, setSortDesc] = useState(false);
   const [recordPage, setRecordPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [wrapLines, setWrapLines] = useState(false);
+  const [wrapLines, setWrapLines] = useState(true);
   const [stripedRows, setStripedRows] = useState(false);
   const [contentDisplay, setContentDisplay] = useState(DEFAULT_RECORD_DISPLAY);
 
@@ -145,6 +145,7 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
         id: "name",
         header: "Record name",
         sortingField: "name",
+        minWidth: 160,
         isRowHeader: true,
         cell: (item) => (
           <SpaceBetween direction="horizontal" size="xs" alignItems="center">
@@ -165,12 +166,14 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
         id: "record_type",
         header: "Type",
         sortingField: "record_type",
+        width: 75,
         cell: (item) => <code>{item.record_type}</code>,
       },
       {
         id: "routing_policy",
         header: "Routing policy",
         sortingField: "routing_policy",
+        width: 115,
         cell: (item) =>
           item.routing_policy.charAt(0) +
           item.routing_policy.slice(1).toLowerCase().replace("_", " "),
@@ -178,16 +181,20 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
       {
         id: "set_identifier",
         header: "Differentiator",
+        width: 120,
         cell: (item) => formatDifferentiator(item),
       },
       {
         id: "alias",
         header: "Alias",
+        width: 65,
         cell: (item) => (item.is_alias ? "Yes" : "No"),
       },
       {
         id: "values",
         header: "Value/Route traffic to",
+        minWidth: 200,
+        maxWidth: 320,
         cell: (item) => {
           if (item.is_alias && item.alias_target) {
             return (
@@ -202,7 +209,10 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
           return (
             <SpaceBetween size="xxxs">
               {item.values.map((val, idx) => (
-                <div key={`${item.id}-val-${idx}`}>
+                <div
+                  key={`${item.id}-val-${idx}`}
+                  style={{ overflowWrap: "anywhere" }}
+                >
                   <code>{val}</code>
                 </div>
               ))}
@@ -214,11 +224,13 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
         id: "ttl",
         header: "TTL (seconds)",
         sortingField: "ttl",
+        width: 100,
         cell: (item) => (item.ttl !== null ? String(item.ttl) : "-"),
       },
       {
         id: "health_check_id",
         header: "Health check ID",
+        width: 130,
         cell: (item) =>
           item.health_check_id ? <code>{item.health_check_id}</code> : "-",
       },
@@ -307,7 +319,7 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
         headerText="Hosted zone details"
       >
         <KeyValuePairs
-          columns={3}
+          columns={2}
           items={[
             {
               label: "Hosted zone name",
@@ -316,13 +328,15 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
             {
               label: "Hosted zone ID",
               value: (
-                <CopyToClipboard
-                  variant="inline"
-                  textToCopy={zone.id}
-                  copyButtonAriaLabel="Copy hosted zone ID"
-                  copySuccessText="Copied"
-                  copyErrorText="Failed to copy"
-                />
+                <span className="aws-nowrap-token">
+                  <CopyToClipboard
+                    variant="inline"
+                    textToCopy={zone.id}
+                    copyButtonAriaLabel="Copy hosted zone ID"
+                    copySuccessText="Copied"
+                    copyErrorText="Failed to copy"
+                  />
+                </span>
               ),
             },
             {
@@ -363,14 +377,15 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
                 zone.name_servers.length > 0 ? (
                   <SpaceBetween size="xxxs">
                     {zone.name_servers.map((ns) => (
-                      <CopyToClipboard
-                        key={ns}
-                        variant="inline"
-                        textToCopy={ns}
-                        copyButtonAriaLabel={`Copy name server ${ns}`}
-                        copySuccessText="Copied"
-                        copyErrorText="Failed to copy"
-                      />
+                      <div key={ns} className="aws-nowrap-token">
+                        <CopyToClipboard
+                          variant="inline"
+                          textToCopy={ns}
+                          copyButtonAriaLabel={`Copy name server ${ns}`}
+                          copySuccessText="Copied"
+                          copyErrorText="Failed to copy"
+                        />
+                      </div>
                     ))}
                   </SpaceBetween>
                 ) : (

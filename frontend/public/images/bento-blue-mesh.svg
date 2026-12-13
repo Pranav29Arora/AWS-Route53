@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="872" viewBox="0 0 680 872" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="blueBg" cx="62%" cy="48%" r="78%">
+      <stop offset="0%" stop-color="#1d85ff"/>
+      <stop offset="38%" stop-color="#0544e8"/>
+      <stop offset="72%" stop-color="#031d88"/>
+      <stop offset="100%" stop-color="#020a33"/>
+    </radialGradient>
+    <linearGradient id="strandA" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0a58ff" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#4db8ff" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#1259ff" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="strandB" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#0033cc" stop-opacity="0.3"/>
+      <stop offset="55%" stop-color="#66ccff" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#08288a" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <rect width="680" height="872" fill="url(#blueBg)"/>
+  <!-- Sweeping woven mesh cone/cylinder strands -->
+  <g fill="none" stroke="url(#strandA)" stroke-width="2.2">
+    <path d="M -80 880 Q 120 420 440 -40"/>
+    <path d="M -40 890 Q 160 440 480 -30"/>
+    <path d="M 0 900 Q 200 460 520 -20"/>
+    <path d="M 40 910 Q 240 480 560 -10"/>
+    <path d="M 80 910 Q 280 500 600 0"/>
+    <path d="M 120 910 Q 320 520 640 20"/>
+    <path d="M 160 910 Q 360 540 680 50"/>
+    <path d="M 200 910 Q 400 560 720 90"/>
+    <path d="M 240 910 Q 440 580 740 140"/>
+    <path d="M 280 910 Q 480 610 750 200"/>
+    <path d="M 320 910 Q 520 640 760 270"/>
+    <path d="M 360 910 Q 555 675 760 350"/>
+    <path d="M 400 910 Q 590 715 760 430"/>
+    <path d="M 440 910 Q 625 755 760 520"/>
+  </g>
+  <g fill="none" stroke="url(#strandB)" stroke-width="1.8">
+    <path d="M 360 -40 Q 260 430 690 910"/>
+    <path d="M 320 -40 Q 220 430 640 910"/>
+    <path d="M 280 -40 Q 180 430 590 910"/>
+    <path d="M 240 -40 Q 140 430 540 910"/>
+    <path d="M 200 -40 Q 100 430 490 910"/>
+    <path d="M 160 -40 Q 60 430 440 910"/>
+    <path d="M 120 -40 Q 20 430 390 910"/>
+    <path d="M 80 -40 Q -20 430 340 910"/>
+    <path d="M 40 -40 Q -60 430 290 910"/>
+    <path d="M 0 -40 Q -95 430 240 910"/>
+    <path d="M -40 -40 Q -130 430 190 910"/>
+    <path d="M 400 -40 Q 310 410 730 880"/>
+    <path d="M 440 -40 Q 360 390 750 820"/>
+    <path d="M 480 -40 Q 410 360 760 740"/>
+  </g>
+</svg>

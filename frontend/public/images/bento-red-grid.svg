@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="420" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="crimsonGlow" cx="92%" cy="10%" r="92%">
+      <stop offset="0%" stop-color="#ff8a00"/>
+      <stop offset="12%" stop-color="#e0120c"/>
+      <stop offset="52%" stop-color="#8b0606"/>
+      <stop offset="100%" stop-color="#220202"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="420" fill="url(#crimsonGlow)"/>
+  <g fill="none" stroke="#ff3322" stroke-width="1.4" opacity="0.68">
+    <!-- Sweeping vertical-to-diagonal curved grid lines -->
+    <path d="M 36 -20 Q 14 210 56 440"/>
+    <path d="M 76 -20 Q 52 210 96 440"/>
+    <path d="M 116 -20 Q 92 210 136 440"/>
+    <path d="M 156 -20 Q 134 210 178 440"/>
+    <path d="M 196 -20 Q 178 210 222 440"/>
+    <path d="M 236 -20 Q 224 210 268 440"/>
+    <path d="M 276 -20 Q 272 210 316 440"/>
+    <path d="M 316 -20 Q 322 210 366 440"/>
+    <path d="M 356 -20 Q 374 210 418 440"/>
+    <path d="M 396 -20 Q 426 210 470 440"/>
+    <path d="M 436 -20 Q 480 210 524 440"/>
+    <path d="M 476 -20 Q 532 210 576 440"/>
+    <path d="M 516 -20 Q 582 210 622 440"/>
+    <path d="M 556 -20 Q 618 210 650 440"/>
+    <!-- Sweeping horizontal curved grid lines -->
+    <path d="M -20 28 Q 290 -18 620 42"/>
+    <path d="M -20 70 Q 290 26 620 86"/>
+    <path d="M -20 112 Q 290 72 620 130"/>
+    <path d="M -20 154 Q 290 118 620 176"/>
+    <path d="M -20 196 Q 290 166 620 222"/>
+    <path d="M -20 238 Q 290 214 620 268"/>
+    <path d="M -20 280 Q 290 262 620 314"/>
+    <path d="M -20 322 Q 290 310 620 360"/>
+    <path d="M -20 364 Q 290 358 620 406"/>
+    <path d="M -20 406 Q 290 406 620 452"/>
+  </g>
+</svg>
