@@ -534,6 +534,57 @@ export default function LoginPage() {
 
             <div
               style={{
+                background: "#f8f9fa",
+                border: "1px solid #d5dbdb",
+                borderRadius: 6,
+                padding: "10px 12px",
+                marginBottom: 16,
+                fontSize: 12,
+                lineHeight: 1.5,
+                color: "#16191f",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 700, marginBottom: 2 }}>
+                  Demo credentials (Evaluator)
+                </div>
+                <div style={{ color: "#414d5c" }}>
+                  Email: <code>demo@example.com</code> &middot; Password:{" "}
+                  <code>Demo@12345</code>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail("demo@example.com");
+                  setPassword("Demo@12345");
+                  setNewExpStep(2);
+                  setFormError(null);
+                  setNewExpNote(null);
+                }}
+                style={{
+                  padding: "4px 10px",
+                  borderRadius: 999,
+                  border: "1px solid #0972d3",
+                  background: "#ffffff",
+                  color: "#0972d3",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Fill demo
+              </button>
+            </div>
+
+            <div
+              style={{
                 fontSize: 12.5,
                 lineHeight: 1.5,
                 color: "#16191f",
@@ -1155,6 +1206,61 @@ export default function LoginPage() {
                     >
                       Create a new AWS account
                     </NextLink>
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#f8f9fa",
+                      border: "1px solid #d5dbdb",
+                      borderRadius: 6,
+                      padding: "10px 12px",
+                      fontSize: 12,
+                      lineHeight: 1.45,
+                      color: "#16191f",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        marginBottom: 4,
+                      }}
+                    >
+                      <span style={{ fontWeight: 700 }}>
+                        Demo credentials (Evaluator)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountAlias("123456789012");
+                          setIamUsername("demo-admin");
+                          setPassword("Demo@12345");
+                          setFormError(null);
+                        }}
+                        style={{
+                          padding: "2px 10px",
+                          borderRadius: 999,
+                          border: "1px solid #0972d3",
+                          background: "#ffffff",
+                          color: "#0972d3",
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        Fill demo
+                      </button>
+                    </div>
+                    <div style={{ color: "#414d5c" }}>
+                      IAM username: <code>demo-admin</code> (or{" "}
+                      <code>demo@example.com</code>)
+                    </div>
+                    <div style={{ color: "#414d5c" }}>
+                      Password: <code>Demo@12345</code>
+                    </div>
                   </div>
                 </SpaceBetween>
               </form>
