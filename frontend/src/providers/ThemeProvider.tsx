@@ -12,9 +12,13 @@ import {
 } from "react";
 import type { ThemeMode } from "@/types/auth";
 
+export type ThemePreference = "light" | "dark" | "system";
+
 interface ThemeContextValue {
   themeMode: ThemeMode;
+  themePreference: ThemePreference;
   setThemeMode: (mode: ThemeMode) => void;
+  setThemePreference: (pref: ThemePreference) => void;
   toggleThemeMode: () => void;
 }
 
@@ -24,27 +28,53 @@ const STORAGE_KEY = "r53_theme_mode";
 const THEME_CHANGE_EVENT = "r53-theme-change";
 
 function subscribeTheme(callback: () => void): () => void {
+  const mql = window.matchMedia("(prefers-color-scheme: dark)");
+  mql.addEventListener("change", callback);
   window.addEventListener("storage", callback);
   window.addEventListener(THEME_CHANGE_EVENT, callback);
   return () => {
+    mql.removeEventListener("change", callback);
     window.removeEventListener("storage", callback);
     window.removeEventListener(THEME_CHANGE_EVENT, callback);
   };
 }
 
-function getThemeSnapshot(): ThemeMode {
-  return window.localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+function getPreferenceSnapshot(): ThemePreference {
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (raw === "dark" || raw === "light" || raw === "system") {
+    return raw;
+  }
+  return "light";
 }
 
-function getServerThemeSnapshot(): ThemeMode {
+function getResolvedSnapshot(): ThemeMode {
+  const pref = getPreferenceSnapshot();
+  if (pref === "system") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+  return pref;
+}
+
+function getServerPreferenceSnapshot(): ThemePreference {
+  return "light";
+}
+
+function getServerResolvedSnapshot(): ThemeMode {
   return "light";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const themePreference = useSyncExternalStore(
+    subscribeTheme,
+    getPreferenceSnapshot,
+    getServerPreferenceSnapshot
+  );
   const themeMode = useSyncExternalStore(
     subscribeTheme,
-    getThemeSnapshot,
-    getServerThemeSnapshot
+    getResolvedSnapshot,
+    getServerResolvedSnapshot
   );
 
   useEffect(() => {
@@ -52,18 +82,31 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyDensity(Density.Compact);
   }, [themeMode]);
 
-  const setThemeMode = useCallback((mode: ThemeMode) => {
-    window.localStorage.setItem(STORAGE_KEY, mode);
+  const setThemePreference = useCallback((pref: ThemePreference) => {
+    window.localStorage.setItem(STORAGE_KEY, pref);
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
 
+  const setThemeMode = useCallback(
+    (mode: ThemeMode) => {
+      setThemePreference(mode);
+    },
+    [setThemePreference]
+  );
+
   const toggleThemeMode = useCallback(() => {
-    setThemeMode(themeMode === "dark" ? "light" : "dark");
-  }, [setThemeMode, themeMode]);
+    setThemePreference(themeMode === "dark" ? "light" : "dark");
+  }, [setThemePreference, themeMode]);
 
   const value = useMemo(
-    () => ({ themeMode, setThemeMode, toggleThemeMode }),
-    [themeMode, setThemeMode, toggleThemeMode]
+    () => ({
+      themeMode,
+      themePreference,
+      setThemeMode,
+      setThemePreference,
+      toggleThemeMode,
+    }),
+    [themeMode, themePreference, setThemeMode, setThemePreference, toggleThemeMode]
   );
 
   return (

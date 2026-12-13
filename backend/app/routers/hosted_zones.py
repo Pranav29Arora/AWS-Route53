@@ -6,7 +6,13 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.hosted_zone import HostedZoneCreate, HostedZoneOut, HostedZoneUpdate
-from app.services import hosted_zone_service
+from app.schemas.zone_transfer import (
+    BindExportResponse,
+    BindImportRequest,
+    BindImportResponse,
+    HostedZoneJsonExport,
+)
+from app.services import hosted_zone_service, zone_transfer_service
 
 router = APIRouter(prefix="/hosted-zones", tags=["Hosted Zones"])
 
@@ -86,3 +92,48 @@ def delete_hosted_zone(
 ) -> None:
     """Delete an empty hosted zone (no non-default user DNS records)."""
     hosted_zone_service.delete_hosted_zone(db, user=current_user, zone_id=zone_id)
+
+
+@router.get("/{zone_id}/export/json", response_model=HostedZoneJsonExport)
+def export_hosted_zone_json(
+    zone_id: str,
+    record_ids: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> HostedZoneJsonExport:
+    """Export hosted zone metadata and records (or selected record IDs) as JSON."""
+    ids = [s for s in record_ids.split(",") if s.strip()] if record_ids is not None else None
+    return zone_transfer_service.export_zone_json(
+        db, user=current_user, zone_id=zone_id, record_ids=ids
+    )
+
+
+@router.get("/{zone_id}/export/bind", response_model=BindExportResponse)
+def export_hosted_zone_bind(
+    zone_id: str,
+    record_ids: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> BindExportResponse:
+    """Export hosted zone records (or selected record IDs) in BIND zone format."""
+    ids = [s for s in record_ids.split(",") if s.strip()] if record_ids is not None else None
+    return zone_transfer_service.export_zone_bind(
+        db, user=current_user, zone_id=zone_id, record_ids=ids
+    )
+
+
+@router.post("/{zone_id}/import/bind", response_model=BindImportResponse)
+def import_hosted_zone_bind(
+    zone_id: str,
+    payload: BindImportRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> BindImportResponse:
+    """Preview or transactionally import DNS records from a BIND zone file."""
+    return zone_transfer_service.import_zone_bind(
+        db,
+        user=current_user,
+        zone_id=zone_id,
+        zone_file_text=payload.zone_file_text,
+        dry_run=payload.dry_run,
+    )

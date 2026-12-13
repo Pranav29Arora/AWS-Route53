@@ -13,9 +13,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiClientError } from "@/services/apiClient";
 
-const DEMO_EMAIL = "demo@example.com";
-const DEMO_PASSWORD = "Demo@12345";
-
 export default function LoginPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading, isLoggingIn, login } = useAuth();
@@ -34,7 +31,7 @@ export default function LoginPage() {
   const [newExpStep, setNewExpStep] = useState<1 | 2>(1);
   const [newExpHelpOpen, setNewExpHelpOpen] = useState(false);
   const [newExpNote, setNewExpNote] = useState<string | null>(null);
-  const [userType, setUserType] = useState<"iam" | "root">("iam");
+  const [userType] = useState<"iam" | "root">("iam");
   const [accountAlias, setAccountAlias] = useState("");
   const [email, setEmail] = useState("");
   const [iamUsername, setIamUsername] = useState("");
@@ -97,13 +94,6 @@ export default function LoginPage() {
         setFormError("Unable to sign in. Verify the backend server is running.");
       }
     }
-  };
-
-  const handleFillDemo = () => {
-    setUserType("iam");
-    setIamUsername(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
-    setFormError(null);
   };
 
   if (isLoading || isAuthenticated) {
@@ -1120,21 +1110,18 @@ export default function LoginPage() {
                     >
                       Show Password
                     </Checkbox>
-                    <button
-                      type="button"
-                      onClick={handleFillDemo}
+                    <a
+                      href="/coming-soon?page=having-trouble"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       style={{
-                        background: "transparent",
-                        border: "none",
-                        padding: 0,
                         fontSize: 12,
                         color: "#0972d3",
                         textDecoration: "underline",
-                        cursor: "pointer",
                       }}
                     >
                       Having trouble?
-                    </button>
+                    </a>
                   </div>
 
                   <button

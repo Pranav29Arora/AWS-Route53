@@ -83,3 +83,90 @@ export async function deleteHostedZone(zoneId: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+export interface HostedZoneJsonExport {
+  format: string;
+  exported_at: string;
+  hosted_zone: HostedZone;
+  records: Array<{
+    id: string;
+    name: string;
+    record_type: string;
+    values: string[];
+    ttl: number | null;
+    routing_policy: string;
+    is_alias: boolean;
+    alias_target: Record<string, unknown> | null;
+    set_identifier: string | null;
+    health_check_id: string | null;
+    routing_config: Record<string, unknown> | null;
+    is_system_record: boolean;
+    created_at: string;
+    updated_at: string;
+  }>;
+}
+
+export interface BindExportResponse {
+  filename: string;
+  content: string;
+  warnings: string[];
+  exported_record_count: number;
+  skipped_alias_count: number;
+}
+
+export interface BindImportPreviewRecord {
+  name: string;
+  record_type: string;
+  values: string[];
+  ttl: number;
+}
+
+export interface BindImportResponse {
+  valid: boolean;
+  dry_run: boolean;
+  imported_count: number;
+  preview_records: BindImportPreviewRecord[];
+  warnings: string[];
+  errors: string[];
+}
+
+export async function exportHostedZoneJson(
+  zoneId: string,
+  recordIds?: string[]
+): Promise<HostedZoneJsonExport> {
+  const query = new URLSearchParams();
+  if (recordIds && recordIds.length > 0) {
+    query.set("record_ids", recordIds.join(","));
+  }
+  const qs = query.toString();
+  return apiFetch<HostedZoneJsonExport>(
+    `/hosted-zones/${encodeURIComponent(zoneId)}/export/json${qs ? `?${qs}` : ""}`
+  );
+}
+
+export async function exportHostedZoneBind(
+  zoneId: string,
+  recordIds?: string[]
+): Promise<BindExportResponse> {
+  const query = new URLSearchParams();
+  if (recordIds && recordIds.length > 0) {
+    query.set("record_ids", recordIds.join(","));
+  }
+  const qs = query.toString();
+  return apiFetch<BindExportResponse>(
+    `/hosted-zones/${encodeURIComponent(zoneId)}/export/bind${qs ? `?${qs}` : ""}`
+  );
+}
+
+export async function importHostedZoneBind(
+  zoneId: string,
+  payload: { zone_file_text: string; dry_run: boolean }
+): Promise<BindImportResponse> {
+  return apiFetch<BindImportResponse>(
+    `/hosted-zones/${encodeURIComponent(zoneId)}/import/bind`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}

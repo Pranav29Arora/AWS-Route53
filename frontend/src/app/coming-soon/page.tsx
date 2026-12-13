@@ -77,6 +77,10 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
     title: "Sign in with Amazon",
     subtitle: "Third-party Amazon OAuth integration is coming soon.",
   },
+  "having-trouble": {
+    title: "Having Trouble Signing In?",
+    subtitle: "Account recovery and password reset assistance is coming soon.",
+  },
 };
 
 function ComingSoonContent() {

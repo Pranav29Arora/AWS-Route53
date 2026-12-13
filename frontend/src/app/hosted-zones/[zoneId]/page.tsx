@@ -4,6 +4,7 @@ import Alert from "@cloudscape-design/components/alert";
 import Badge from "@cloudscape-design/components/badge";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
+import ButtonDropdown from "@cloudscape-design/components/button-dropdown";
 import CollectionPreferences, {
   type CollectionPreferencesProps,
 } from "@cloudscape-design/components/collection-preferences";
@@ -30,9 +31,14 @@ import {
 } from "@/components/layout/ConsoleShell";
 import { DeleteDnsRecordsModal } from "@/components/records/DeleteDnsRecordsModal";
 import { EditDnsRecordModal } from "@/components/records/EditDnsRecordModal";
+import { ImportBindZoneModal } from "@/components/records/ImportBindZoneModal";
 import { useDnsRecordsList } from "@/hooks/useDnsRecords";
 import { useHostedZoneDetail } from "@/hooks/useHostedZones";
 import type { DnsRecordSortField } from "@/services/dnsRecordsApi";
+import {
+  exportHostedZoneBind,
+  exportHostedZoneJson,
+} from "@/services/hostedZonesApi";
 import type { DnsRecord, RecordType } from "@/types/dnsRecord";
 
 const RECORD_TYPE_OPTIONS: SelectProps.Option[] = [
@@ -101,6 +107,47 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
     null
   );
   const [deleteRecordsModalOpen, setDeleteRecordsModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [exportWarnings, setExportWarnings] = useState<string[]>([]);
+
+  const triggerDownload = (filename: string, content: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExport = async (
+    format: "json" | "bind",
+    selectedOnly: boolean
+  ) => {
+    setExportWarnings([]);
+    const ids = selectedOnly ? activeSelection.map((r) => r.id) : undefined;
+    if (format === "json") {
+      const data = await exportHostedZoneJson(zoneId, ids);
+      const safeName = (zone?.name ?? zoneId).replace(/\.$/, "");
+      triggerDownload(
+        selectedOnly ? `${safeName}-selected.json` : `${safeName}.json`,
+        JSON.stringify(data, null, 2),
+        "application/json"
+      );
+      return;
+    }
+    const bindData = await exportHostedZoneBind(zoneId, ids);
+    if (bindData.warnings.length > 0) {
+      setExportWarnings(bindData.warnings);
+    }
+    triggerDownload(
+      selectedOnly ? `selected-${bindData.filename}` : bindData.filename,
+      bindData.content,
+      "text/plain;charset=utf-8"
+    );
+  };
 
   const recordsQuery = useDnsRecordsList(zoneId, {
     search: recordSearch,
@@ -118,12 +165,8 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
   const totalRecords = recordsQuery.data?.total ?? 0;
   const totalPages = Math.max(1, recordsQuery.data?.total_pages ?? 1);
 
-  const activeSelection = useMemo(
-    () =>
-      selectedRecords.map(
-        (sel) => records.find((row) => row.id === sel.id) ?? sel
-      ),
-    [records, selectedRecords]
+  const activeSelection = selectedRecords.map(
+    (sel) => records.find((row) => row.id === sel.id) ?? sel
   );
 
   const selectedSingleRecord =
@@ -293,6 +336,23 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
                 void recordsQuery.refetch();
               }}
             />
+            <Button onClick={() => setImportModalOpen(true)}>
+              Import zone file
+            </Button>
+            <ButtonDropdown
+              items={[
+                { id: "export-json", text: "Export zone as JSON" },
+                { id: "export-bind", text: "Export zone as BIND (.zone)" },
+              ]}
+              onItemClick={({ detail }) => {
+                void handleExport(
+                  detail.id === "export-bind" ? "bind" : "json",
+                  false
+                );
+              }}
+            >
+              Export
+            </ButtonDropdown>
             <Button onClick={() => setEditZoneModalOpen(true)}>
               Edit hosted zone
             </Button>
@@ -433,8 +493,12 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
         header={
           <Header
             variant="h2"
-            counter={`(${totalRecords})`}
-            description="Select records to edit or delete. Default NS and SOA records cannot be deleted."
+            counter={
+              activeSelection.length > 0
+                ? `(${totalRecords} — ${activeSelection.length} selected)`
+                : `(${totalRecords})`
+            }
+            description="Select records to edit, export, or delete. Default NS and SOA records cannot be deleted."
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button
@@ -443,6 +507,27 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
                   loading={recordsQuery.isFetching && !recordsQuery.isLoading}
                   onClick={() => void recordsQuery.refetch()}
                 />
+                <ButtonDropdown
+                  disabled={activeSelection.length === 0}
+                  items={[
+                    {
+                      id: "bulk-json",
+                      text: `Export selected as JSON (${activeSelection.length})`,
+                    },
+                    {
+                      id: "bulk-bind",
+                      text: `Export selected as BIND (${activeSelection.length})`,
+                    },
+                  ]}
+                  onItemClick={({ detail }) => {
+                    void handleExport(
+                      detail.id === "bulk-bind" ? "bind" : "json",
+                      true
+                    );
+                  }}
+                >
+                  Export selected
+                </ButtonDropdown>
                 <Button
                   disabled={!selectedSingleRecord}
                   onClick={() => {
@@ -607,6 +692,28 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
             </SpaceBetween>
           </Box>
         }
+      />
+
+      {exportWarnings.length > 0 && (
+        <Alert
+          type="warning"
+          dismissible
+          onDismiss={() => setExportWarnings([])}
+          header="BIND export notices (Route 53-specific features)"
+        >
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {exportWarnings.map((w, i) => (
+              <li key={`exp-warn-${i}`}>{w}</li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+
+      <ImportBindZoneModal
+        zoneId={zone.id}
+        zoneName={zone.name}
+        visible={importModalOpen}
+        onDismiss={() => setImportModalOpen(false)}
       />
 
       <EditHostedZoneModal

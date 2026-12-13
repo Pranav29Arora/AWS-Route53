@@ -9,9 +9,11 @@ import BreadcrumbGroup, {
 import Button from "@cloudscape-design/components/button";
 import Flashbar from "@cloudscape-design/components/flashbar";
 import HelpPanel from "@cloudscape-design/components/help-panel";
+import Modal from "@cloudscape-design/components/modal";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import Spinner from "@cloudscape-design/components/spinner";
-import { useRouter } from "next/navigation";
+import Table from "@cloudscape-design/components/table";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -86,8 +88,10 @@ export function ConsoleShell({
   defaultToolsOpen = false,
 }: ConsoleShellProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { isAuthenticated, isLoading } = useAuth();
   const { notifications } = useNotifications();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const isDesktop = useSyncExternalStore(
     subscribeViewport,
     getIsDesktopViewport,
@@ -108,10 +112,93 @@ export function ConsoleShell({
 
   useEffect(() => {
     const onToggleShell = () => setCloudshellOpen((prev) => !prev);
+    const onOpenShortcuts = () => setShortcutsOpen(true);
     window.addEventListener("r53-toggle-cloudshell", onToggleShell);
-    return () =>
+    window.addEventListener("r53-open-shortcuts", onOpenShortcuts);
+    return () => {
       window.removeEventListener("r53-toggle-cloudshell", onToggleShell);
+      window.removeEventListener("r53-open-shortcuts", onOpenShortcuts);
+    };
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      if (event.key === "Escape") {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+          return;
+        }
+        if (cloudshellOpen) {
+          setCloudshellOpen(false);
+          return;
+        }
+        if (activeDrawerId) {
+          setActiveDrawerId(null);
+          return;
+        }
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase() ?? "";
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      if (event.key === "/") {
+        const filterInput = document.querySelector<HTMLInputElement>(
+          'main input[placeholder*="Filter"], main input[aria-label*="Filter"], main input[type="search"]'
+        );
+        if (filterInput) {
+          event.preventDefault();
+          filterInput.focus();
+        }
+        return;
+      }
+
+      if (event.key.toLowerCase() === "r") {
+        const refreshBtn = document.querySelector<HTMLButtonElement>(
+          'main button[aria-label*="Refresh"]'
+        );
+        if (refreshBtn && !refreshBtn.disabled) {
+          event.preventDefault();
+          refreshBtn.click();
+        }
+        return;
+      }
+
+      if (event.key.toLowerCase() === "c") {
+        if (pathname === "/hosted-zones") {
+          event.preventDefault();
+          router.push("/hosted-zones/create");
+          return;
+        }
+        const zoneMatch = /^\/hosted-zones\/([^/]+)$/.exec(pathname);
+        if (zoneMatch && zoneMatch[1] !== "create") {
+          event.preventDefault();
+          router.push(`/hosted-zones/${zoneMatch[1]}/records/create`);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeDrawerId, cloudshellOpen, pathname, router, shortcutsOpen]);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -346,6 +433,52 @@ export function ConsoleShell({
             </div>
           </section>
         )}
+
+        <Modal
+          visible={shortcutsOpen}
+          onDismiss={() => setShortcutsOpen(false)}
+          header="Keyboard shortcuts"
+          footer={
+            <Box float="right">
+              <Button variant="primary" onClick={() => setShortcutsOpen(false)}>
+                Close
+              </Button>
+            </Box>
+          }
+        >
+          <SpaceBetween size="s">
+            <Box variant="p" color="text-body-secondary">
+              Single-key shortcuts are disabled while typing inside form inputs
+              and do not override browser modifier shortcuts.
+            </Box>
+            <Table
+              variant="embedded"
+              columnDefinitions={[
+                {
+                  id: "key",
+                  header: "Shortcut",
+                  width: 110,
+                  cell: (item) => <code>{item.key}</code>,
+                },
+                {
+                  id: "action",
+                  header: "Action",
+                  cell: (item) => item.action,
+                },
+              ]}
+              items={[
+                { key: "/", action: "Focus search / filter input on the current table" },
+                {
+                  key: "c",
+                  action: "Create hosted zone (on Hosted zones) or Create record (inside a zone)",
+                },
+                { key: "r", action: "Refresh the current table" },
+                { key: "Esc", action: "Close open dialogs, drawers, or CloudShell" },
+                { key: "?", action: "Open or close this keyboard shortcuts dialog" },
+              ]}
+            />
+          </SpaceBetween>
+        </Modal>
 
         <AwsConsoleFooter />
       </div>

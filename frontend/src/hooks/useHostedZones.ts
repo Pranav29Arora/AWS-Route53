@@ -6,8 +6,10 @@ import {
   createHostedZone,
   deleteHostedZone,
   getHostedZone,
+  importHostedZoneBind,
   listHostedZones,
   updateHostedZone,
+  type BindImportResponse,
   type ListHostedZonesParams,
   type UpdateHostedZonePayload,
 } from "@/services/hostedZonesApi";
@@ -101,6 +103,33 @@ export function useDeleteHostedZone() {
       await queryClient.invalidateQueries({
         queryKey: [...HOSTED_ZONES_QUERY_KEY, "list"],
       });
+    },
+  });
+}
+
+export function useImportBindZone(zoneId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    BindImportResponse,
+    ApiClientError,
+    { zone_file_text: string; dry_run: boolean }
+  >({
+    mutationFn: (payload) => importHostedZoneBind(zoneId, payload),
+    onSuccess: async (data) => {
+      if (!data.dry_run && data.imported_count > 0) {
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: ["dns-records", zoneId],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [...HOSTED_ZONES_QUERY_KEY, "detail", zoneId],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [...HOSTED_ZONES_QUERY_KEY, "list"],
+          }),
+        ]);
+      }
     },
   });
 }

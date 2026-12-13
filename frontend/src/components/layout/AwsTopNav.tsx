@@ -94,7 +94,8 @@ function HelpCircleIcon() {
 export function AwsTopNav() {
   const router = useRouter();
   const { user, isLoggingOut, logout } = useAuth();
-  const { themeMode, setThemeMode, toggleThemeMode } = useThemeMode();
+  const { themeMode, themePreference, setThemePreference, toggleThemeMode } =
+    useThemeMode();
   const { notifications, notify } = useNotifications();
   const [searchValue, setSearchValue] = useState("");
   const [openHeaderMenu, setOpenHeaderMenu] = useState<
@@ -103,9 +104,6 @@ export function AwsTopNav() {
   const [notifTab, setNotifTab] = useState<"recent" | "user" | "managed">("recent");
   const [includeSensitive, setIncludeSensitive] = useState(false);
   const [regionTab, setRegionTab] = useState<"regions" | "local-zones">("regions");
-  const [visualModeChoice, setVisualModeChoice] = useState<
-    "browser" | "light" | "dark"
-  >("light");
   const [languageChoice, setLanguageChoice] = useState("Browser default");
   const searchRef = useRef<AutosuggestProps.Ref>(null);
   const rightClusterRef = useRef<HTMLDivElement>(null);
@@ -547,7 +545,7 @@ export function AwsTopNav() {
                   </div>
                   {(
                     [
-                      { id: "browser", label: "Browser default" },
+                      { id: "system", label: "Browser default" },
                       { id: "light", label: "Light" },
                       { id: "dark", label: "Dark" },
                     ] as const
@@ -566,14 +564,9 @@ export function AwsTopNav() {
                       <input
                         type="radio"
                         name="aws-visual-mode"
-                        checked={visualModeChoice === opt.id}
+                        checked={themePreference === opt.id}
                         onChange={() => {
-                          setVisualModeChoice(opt.id);
-                          if (opt.id === "dark") {
-                            setThemeMode("dark");
-                          } else {
-                            setThemeMode("light");
-                          }
+                          setThemePreference(opt.id);
                         }}
                       />
                       <span>{opt.label}</span>

@@ -47,6 +47,8 @@ body {
 
 .awsui-dark-mode .aws-console-wrapper {
   background-color: #0f141a;
+  --color-border-container-top-9e7tpv: #354150;
+  --color-background-layout-main-sf3k81: #0f141a;
   --color-background-button-primary-default-x6ecit: #539fe5;
   --color-border-button-primary-default-nhh7ei: #539fe5;
   --color-text-button-primary-default-twcxgo: #0f141a;
