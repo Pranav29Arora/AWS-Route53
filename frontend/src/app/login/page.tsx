@@ -978,7 +978,6 @@ export default function LoginPage() {
         {/* Two-column AWS Sign-In card + Lightsail Promo card */}
         <div
           className="aws-login-grid"
-          style={{ gridTemplateColumns: "330px 1fr", gap: 28, alignItems: "start" }}
         >
           <div className="aws-login-classic-card-wrap">
             <div
@@ -1145,10 +1144,8 @@ export default function LoginPage() {
                   </a>
 
                   <div style={{ textAlign: "center", paddingTop: 2 }}>
-                    <a
-                      href="/coming-soon?page=create-aws-account"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <NextLink
+                      href="/signup"
                       style={{
                         color: "#0972d3",
                         fontSize: 13,
@@ -1157,7 +1154,7 @@ export default function LoginPage() {
                       }}
                     >
                       Create a new AWS account
-                    </a>
+                    </NextLink>
                   </div>
                 </SpaceBetween>
               </form>

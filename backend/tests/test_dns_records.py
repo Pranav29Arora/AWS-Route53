@@ -42,6 +42,8 @@ def test_dns_records_crud_all_supported_types(auth_client: TestClient) -> None:
         res = auth_client.post(f"/api/hosted-zones/{zone_id}/records", json=payload)
         assert res.status_code == 201, f"Failed for {payload['record_type']}: {res.text}"
         created_ids.append(res.json()["id"])
+        if payload.get("is_alias"):
+            assert res.json()["ttl"] is None
 
     # Read & Update A record
     a_id = created_ids[0]
@@ -252,3 +254,39 @@ def test_batch_create_atomic_rollback_and_bulk_delete(auth_client: TestClient) -
     assert ok_bulk.status_code == 200
     assert ok_bulk.json()["deleted_count"] == 2
     assert auth_client.get(f"/api/hosted-zones/{zone_id}/records").json()["total"] == 2
+
+
+def test_record_boundaries_and_literal_search(auth_client: TestClient) -> None:
+    zone = _create_zone(auth_client)
+    path = f"/api/hosted-zones/{zone}/records"
+    for kind, value in [
+        ("A", "192.0.2.256"),
+        ("AAAA", "fe80::1%en0"),
+        ("CNAME", "bad name"),
+        ("TXT", "x" * 4097),
+        ("MX", "1_0 mail.example.com"),
+        ("NS", "-bad.example"),
+        ("PTR", "bad..example"),
+        ("SRV", "1 2 65536 service.example"),
+        ("CAA", '0 issue "unclosed'),
+    ]:
+        result = auth_client.post(path, json={
+            "name": "test", "record_type": kind, "values": [value],
+        })
+        assert result.status_code == 422, kind
+
+    data = {"name": "_test", "record_type": "A", "values": ["192.0.2.5"]}
+    for ttl in (-1, 2147483648, True, "5", 2.5, None):
+        assert auth_client.post(path, json={**data, "ttl": ttl}).status_code == 422
+    assert auth_client.post(path, json={**data, "name": "outside."}).status_code == 422
+    created = auth_client.post(path, json={**data, "ttl": 0})
+    assert created.status_code == 201
+    record_id = created.json()["id"]
+    for term in ("_", record_id, "192.0.2.5"):
+        result = auth_client.get(path, params={"search": term}).json()
+        assert [item["id"] for item in result["items"]] == [record_id]
+    assert auth_client.get(path, params={"search": "%"}).json()["total"] == 0
+    other = _create_zone(auth_client, "another.example")
+    assert auth_client.get(f"/api/hosted-zones/{other}/records/{record_id}").status_code == 404
+    assert auth_client.patch(f"{path}/{record_id}", json={"ttl": False}).status_code == 422
+    assert auth_client.get(f"{path}/{record_id}").json()["ttl"] == 0

@@ -45,7 +45,7 @@ class DnsRecordCreate(BaseModel):
     name: str = Field(max_length=255)
     record_type: RecordType
     values: List[str] = Field(default_factory=list)
-    ttl: int | None = Field(default=300, ge=0, le=2_147_483_647)
+    ttl: int | None = Field(default=300, strict=True, ge=0, le=2_147_483_647)
     routing_policy: RoutingPolicy = "SIMPLE"
     is_alias: bool = False
     alias_target: AliasTarget | None = None
@@ -62,7 +62,7 @@ class DnsRecordUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=255)
     record_type: RecordType | None = None
     values: List[str] | None = None
-    ttl: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    ttl: int | None = Field(default=None, strict=True, ge=0, le=2_147_483_647)
     routing_policy: RoutingPolicy | None = None
     is_alias: bool | None = None
     alias_target: AliasTarget | None = None

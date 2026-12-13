@@ -132,3 +132,11 @@ def test_auth_lifecycle_csrf_and_session_expiration(
     expired_me = client.get("/api/auth/me")
     assert expired_me.status_code == 401
     assert expired_me.json()["code"] == "SESSION_EXPIRED"
+
+
+def test_invalid_login_payload_is_safe(client: TestClient) -> None:
+    for password in ("synthetic-marker", "synthetic-marker" * 10):
+        result = client.post("/api/auth/login", json={"password": password})
+        assert result.status_code == 422
+        assert result.json()["code"] == "VALIDATION_ERROR"
+        assert "synthetic-marker" not in result.text

@@ -190,7 +190,7 @@ export function validateRecordNameClient(
   let fqdnBare: string;
   if (candidateBare.endsWith(`.${zoneBare}`)) {
     fqdnBare = candidateBare;
-  } else if (candidateBare.includes(".") && cleaned.endsWith(".")) {
+  } else if (cleaned.endsWith(".")) {
     return `Record name "${rawName}" is outside hosted zone "${zoneName}".`;
   } else {
     fqdnBare = `${candidateBare}.${zoneBare}`;
@@ -267,6 +267,8 @@ export function validateRecordValuesClient(
       if (!IPV4_RE.test(val)) {
         return `Invalid IPv4 address: "${val}". Example: 192.0.2.1`;
       }
+    } else if (recordType === "TXT" && val.length > 4096) {
+      return "TXT record value exceeds 4096 characters.";
     } else if (recordType === "AAAA") {
       if (!isValidIpv6(val)) {
         return `Invalid IPv6 address: "${val}". Example: 2001:db8::1`;
@@ -284,7 +286,7 @@ export function validateRecordValuesClient(
       }
     } else if (recordType === "MX") {
       const parts = val.split(/\s+/);
-      if (parts.length !== 2) {
+      if (parts.length !== 2 || !/^\d+$/.test(parts[0])) {
         return `Invalid MX value "${val}". Expected "<priority> <mail-server>" (e.g. 10 mail.example.com.).`;
       }
       const prio = Number(parts[0]);
@@ -296,7 +298,7 @@ export function validateRecordValuesClient(
       }
     } else if (recordType === "SRV") {
       const parts = val.split(/\s+/);
-      if (parts.length !== 4) {
+      if (parts.length !== 4 || parts.slice(0, 3).some((n) => !/^\d+$/.test(n))) {
         return `Invalid SRV value "${val}". Expected "<priority> <weight> <port> <target>".`;
       }
       const nums = parts.slice(0, 3).map(Number);
@@ -308,7 +310,7 @@ export function validateRecordValuesClient(
       }
     } else if (recordType === "CAA") {
       const match = CAA_RE.exec(val);
-      if (!match) {
+      if (!match || val.split('"').length === 2) {
         return `Invalid CAA value "${val}". Expected '<flags> <issue|issuewild|iodef> "<value>"'.`;
       }
       const flags = Number(match[1]);

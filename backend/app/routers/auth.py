@@ -33,6 +33,8 @@ def _set_auth_cookies(
     expires_at: datetime,
 ) -> None:
     max_age = settings.session_ttl_hours * 3600
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
     expires_utc = expires_at.astimezone(timezone.utc)
     response.set_cookie(
         key=settings.session_cookie_name,

@@ -248,6 +248,7 @@ export default function SignupPage() {
           >
             {advancedMode ? "Sign up with advanced features" : "Sign up for AWS"}
           </h1>
+          <Box variant="small">Local demo. Use a fictional email and a unique test password.</Box>
 
           {/* Orange USD $200 Credits Banner */}
           <div

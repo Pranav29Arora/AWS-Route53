@@ -73,7 +73,7 @@ function HostedZonesTableContent() {
   const selectedZone = useMemo(() => {
     if (selectedItems.length !== 1) return null;
     const picked = selectedItems[0];
-    return items.find((z) => z.id === picked.id) ?? picked;
+    return items.find((z) => z.id === picked.id) ?? null;
   }, [items, selectedItems]);
 
   const selectedTypeOption = useMemo(
@@ -178,7 +178,7 @@ function HostedZonesTableContent() {
         stripedRows={state.stripedRows}
         columnDisplay={state.contentDisplay}
         selectionType="multi"
-        selectedItems={selectedItems}
+        selectedItems={items.filter((row) => selectedItems.some((item) => item.id === row.id))}
         onSelectionChange={({ detail }) =>
           setSelectedItems(detail.selectedItems)
         }
@@ -198,15 +198,7 @@ function HostedZonesTableContent() {
                 Info
               </Link>
             }
-            description={
-              <span>
-                Automatic mode is the current search behavior optimized for
-                best filter results.{" "}
-                <span style={{ textDecoration: "underline", textUnderlineOffset: "3px" }}>
-                  To change modes go to settings.
-                </span>
-              </span>
-            }
+            description="Search by zone name, ID, or description, or filter by zone type."
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button
@@ -273,7 +265,7 @@ function HostedZonesTableContent() {
             <div className="aws-table-filters__search">
               <TextFilter
                 filteringText={state.search}
-                filteringPlaceholder="Filter records by property or value"
+                filteringPlaceholder="Filter hosted zones by name, ID, or description"
                 filteringAriaLabel="Filter hosted zones"
                 countText={
                   state.search.trim()
@@ -400,7 +392,10 @@ function HostedZonesTableContent() {
         zone={selectedZone}
         visible={deleteModalOpen}
         onDismiss={() => setDeleteModalOpen(false)}
-        onDeleted={() => setSelectedItems([])}
+        onDeleted={() => {
+          setSelectedItems([]);
+          if (items.length === 1 && state.page > 1) setPage(state.page - 1);
+        }}
       />
     </SpaceBetween>
   );

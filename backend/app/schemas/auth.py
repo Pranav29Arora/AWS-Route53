@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class LoginRequest(BaseModel):
@@ -51,6 +51,12 @@ class AuthSessionResponse(BaseModel):
 
     user: UserOut
     expires_at: datetime
+
+    @field_validator("expires_at")
+    @classmethod
+    def utc_expiration(cls, value: datetime) -> datetime:
+        # SQLite returns UTC timestamps without a timezone.
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 class UserPreferenceOut(BaseModel):

@@ -165,8 +165,8 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
   const totalRecords = recordsQuery.data?.total ?? 0;
   const totalPages = Math.max(1, recordsQuery.data?.total_pages ?? 1);
 
-  const activeSelection = selectedRecords.map(
-    (sel) => records.find((row) => row.id === sel.id) ?? sel
+  const activeSelection = records.filter((row) =>
+    selectedRecords.some((sel) => sel.id === row.id)
   );
 
   const selectedSingleRecord =
@@ -742,7 +742,12 @@ function HostedZoneDetailContent({ zoneId }: { zoneId: string }) {
         records={activeSelection}
         visible={deleteRecordsModalOpen}
         onDismiss={() => setDeleteRecordsModalOpen(false)}
-        onDeleted={() => setSelectedRecords([])}
+        onDeleted={() => {
+          setSelectedRecords([]);
+          if (records.length === activeSelection.length && recordPage > 1) {
+            setRecordPage(recordPage - 1);
+          }
+        }}
       />
     </SpaceBetween>
   );

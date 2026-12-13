@@ -117,8 +117,15 @@ export function AwsTopNav() {
         setOpenHeaderMenu(null);
       }
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenHeaderMenu(null);
+    };
     window.addEventListener("mousedown", onDocClick);
-    return () => window.removeEventListener("mousedown", onDocClick);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onDocClick);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   const displayUsername = user?.username ?? "demo-admin";

@@ -54,16 +54,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
-  const { notify } = useNotifications();
+  const { notify, clearNotifications } = useNotifications();
   const handlingExpiredRef = useRef(false);
+
+  const clearPrivateState = useCallback(() => {
+    clearNotifications();
+    queryClient.removeQueries({
+      predicate: (q) => q.queryKey[0] !== "auth" && q.queryKey[0] !== "health",
+    });
+  }, [clearNotifications, queryClient]);
 
   const sessionQuery = useQuery<AuthSession | null, ApiClientError>({
     queryKey: AUTH_QUERY_KEY,
     queryFn: async () => {
       try {
-        return await fetchCurrentSession();
+        const session = await fetchCurrentSession();
+        const previous = queryClient.getQueryData<AuthSession | null>(AUTH_QUERY_KEY);
+        if (previous && previous.user.id !== session.user.id) clearPrivateState();
+        return session;
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 401) {
+          clearPrivateState();
           return null;
         }
         throw err;
@@ -71,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     retry: false,
     staleTime: 60_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: "always",
   });
 
   useEffect(() => {
@@ -80,10 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       handlingExpiredRef.current = true;
+      clearPrivateState();
       queryClient.setQueryData(AUTH_QUERY_KEY, null);
-      queryClient.removeQueries({
-        predicate: (q) => q.queryKey[0] !== "auth" && q.queryKey[0] !== "health",
-      });
 
       if (pathname !== "/login" && pathname !== "/signup" && pathname !== "/") {
         notify({
@@ -103,11 +112,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => registerUnauthorizedHandler(null);
-  }, [notify, pathname, queryClient, router]);
+  }, [clearPrivateState, notify, pathname, queryClient, router]);
 
   const loginMutation = useMutation<AuthSession, ApiClientError, LoginPayload>({
     mutationFn: loginWithEmail,
     onSuccess: (session) => {
+      clearNotifications();
       queryClient.setQueryData(AUTH_QUERY_KEY, session);
       notify({
         type: "success",
@@ -127,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     },
     onSuccess: (session) => {
+      clearNotifications();
       queryClient.setQueryData(AUTH_QUERY_KEY, session);
       notify({
         type: "success",
@@ -139,11 +150,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation<void, ApiClientError, void>({
     mutationFn: logoutSession,
-    onSettled: () => {
-      queryClient.setQueryData(AUTH_QUERY_KEY, null);
-      queryClient.removeQueries({
-        predicate: (q) => q.queryKey[0] !== "auth" && q.queryKey[0] !== "health",
+    onError: () => {
+      notify({
+        type: "error",
+        header: "Could not sign out",
+        content: "Your session may still be active. Check your connection and try again.",
       });
+    },
+    onSuccess: () => {
+      clearPrivateState();
+      queryClient.setQueryData(AUTH_QUERY_KEY, null);
       notify({
         type: "info",
         header: "Signed out",
@@ -164,7 +180,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(
-    () => logoutMutation.mutateAsync(),
+    async () => {
+      await logoutMutation.mutateAsync().catch(() => undefined);
+    },
     [logoutMutation]
   );
 

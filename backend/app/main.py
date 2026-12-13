@@ -72,7 +72,10 @@ def create_app(*, run_startup_tasks: bool = True) -> FastAPI:
             content={
                 "detail": "Request validation failed.",
                 "code": "VALIDATION_ERROR",
-                "errors": exc.errors(),
+                "errors": [
+                    {key: error[key] for key in ("loc", "msg", "type")}
+                    for error in exc.errors()
+                ],
             },
         )
 

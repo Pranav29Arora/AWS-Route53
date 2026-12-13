@@ -28,3 +28,17 @@ npm-debug.log*
 .DS_Store
 .vscode/
 .idea/
+
+# Local settings, SQLite sidecars and test output
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+.venv/
+.coverage
+htmlcov/
+*.pem

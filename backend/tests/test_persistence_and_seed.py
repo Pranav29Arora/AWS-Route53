@@ -121,3 +121,18 @@ def test_seed_script_is_idempotent(db_session: Session, client: TestClient) -> N
     zones = client.get("/api/hosted-zones")
     assert zones.status_code == 200
     assert zones.json()["total"] == 3
+
+
+def test_zone_deletion_leaves_no_orphans(db_session: Session, auth_client: TestClient) -> None:
+    from sqlalchemy import text
+
+    from app.models.dns_record import DnsRecord
+
+    assert db_session.scalar(text("PRAGMA foreign_keys")) == 1
+    zone_id = auth_client.post("/api/hosted-zones", json={"name": "cleanup.test"}).json()["id"]
+    records = db_session.query(DnsRecord).filter_by(hosted_zone_id=zone_id)
+    assert records.count() == 2
+    db_session.rollback()
+    assert auth_client.delete(f"/api/hosted-zones/{zone_id}").status_code == 204
+    assert records.count() == 0
+    assert db_session.execute(text("PRAGMA foreign_key_check")).all() == []

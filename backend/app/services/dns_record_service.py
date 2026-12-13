@@ -121,15 +121,16 @@ def list_records(
     query = db.query(DnsRecord).filter(DnsRecord.hosted_zone_id == zone.id)
 
     if search and search.strip():
-        pattern = f"%{search.strip()}%"
+        term = search.strip()
         query = query.filter(
             or_(
-                DnsRecord.name.ilike(pattern),
-                DnsRecord.record_type.ilike(pattern),
-                cast(DnsRecord.values, String).ilike(pattern),
-                cast(DnsRecord.alias_target, String).ilike(pattern),
-                DnsRecord.set_identifier.ilike(pattern),
-                DnsRecord.health_check_id.ilike(pattern),
+                DnsRecord.id.icontains(term, autoescape=True),
+                DnsRecord.name.icontains(term, autoescape=True),
+                DnsRecord.record_type.icontains(term, autoescape=True),
+                cast(DnsRecord.values, String).icontains(term, autoescape=True),
+                cast(DnsRecord.alias_target, String).icontains(term, autoescape=True),
+                DnsRecord.set_identifier.icontains(term, autoescape=True),
+                DnsRecord.health_check_id.icontains(term, autoescape=True),
             )
         )
 

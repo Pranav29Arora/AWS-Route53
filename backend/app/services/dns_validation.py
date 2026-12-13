@@ -70,7 +70,7 @@ def normalize_record_name(raw_name: str, zone_name: str) -> str:
 
     if candidate_bare.endswith(f".{zone_bare}"):
         fqdn_bare = candidate_bare
-    elif "." in candidate_bare and cleaned.endswith("."):
+    elif cleaned.endswith("."):
         raise DomainValidationError(
             f"Record name '{raw_name}' is outside hosted zone '{zone_name}'.",
             code="INVALID_RECORD_NAME",
@@ -138,8 +138,8 @@ def validate_record_payload(
         )
 
     if is_alias:
-        if record_type == "SOA":
-            raise DomainValidationError("SOA records cannot be Alias records.")
+        if record_type not in {"A", "AAAA", "CNAME"}:
+            raise DomainValidationError(f"{record_type} records cannot be Alias records.")
         if not alias_target:
             raise DomainValidationError("Alias target is required when is_alias is true.")
         dns_name = str(alias_target.get("dns_name", "")).strip()
@@ -187,6 +187,8 @@ def _validate_values_for_type(record_type: str, values: List[str]) -> List[str]:
     elif record_type == "AAAA":
         for val in values:
             try:
+                if "%" in val:
+                    raise ipaddress.AddressValueError(val)
                 ip = ipaddress.IPv6Address(val)
             except ipaddress.AddressValueError as exc:
                 raise DomainValidationError(
@@ -206,7 +208,7 @@ def _validate_values_for_type(record_type: str, values: List[str]) -> List[str]:
     elif record_type == "MX":
         for val in values:
             parts = val.split()
-            if len(parts) != 2:
+            if len(parts) != 2 or not re.fullmatch(r"[0-9]+", parts[0]):
                 raise DomainValidationError(
                     f"Invalid MX value '{val}'. Expected format: '<priority> <mail-server>' (e.g. '10 mail.example.com')."
                 )
@@ -228,7 +230,7 @@ def _validate_values_for_type(record_type: str, values: List[str]) -> List[str]:
     elif record_type == "SRV":
         for val in values:
             parts = val.split()
-            if len(parts) != 4:
+            if len(parts) != 4 or not all(re.fullmatch(r"[0-9]+", n) for n in parts[:3]):
                 raise DomainValidationError(
                     f"Invalid SRV value '{val}'. Expected format: '<priority> <weight> <port> <target>'."
                 )
@@ -248,7 +250,7 @@ def _validate_values_for_type(record_type: str, values: List[str]) -> List[str]:
     elif record_type == "CAA":
         for val in values:
             match = _CAA_RE.match(val)
-            if not match:
+            if not match or val.count('"') == 1:
                 raise DomainValidationError(
                     f"Invalid CAA value '{val}'. Expected format: '<flags> <issue|issuewild|iodef> \"<value>\"'."
                 )

@@ -32,7 +32,7 @@ class DnsRecord(Base):
     name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     record_type: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
     values: Mapped[List[str]] = mapped_column(JSON, nullable=False, default=list)
-    ttl: Mapped[int | None] = mapped_column(Integer, nullable=True, default=300)
+    ttl: Mapped[int | None] = mapped_column(Integer, nullable=True)
     routing_policy: Mapped[str] = mapped_column(String(32), nullable=False, default="SIMPLE")
     is_alias: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     alias_target: Mapped[Dict[str, Any] | None] = mapped_column(JSON, nullable=True)

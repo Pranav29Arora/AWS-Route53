@@ -189,12 +189,12 @@ def list_hosted_zones(
     )
 
     if search and search.strip():
-        pattern = f"%{search.strip()}%"
+        term = search.strip()
         query = query.filter(
             or_(
-                HostedZone.name.ilike(pattern),
-                HostedZone.id.ilike(pattern),
-                HostedZone.description.ilike(pattern),
+                HostedZone.name.icontains(term, autoescape=True),
+                HostedZone.id.icontains(term, autoescape=True),
+                HostedZone.description.icontains(term, autoescape=True),
             )
         )
 

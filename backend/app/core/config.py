@@ -14,8 +14,6 @@ class Settings(BaseSettings):
     app_name: str = "AWS Route 53 Console API"
     app_env: str = "development"
     api_prefix: str = "/api"
-    backend_host: str = "0.0.0.0"
-    backend_port: int = 8000
     database_url: str = f"sqlite:///{BACKEND_DIR / 'data' / 'route53.db'}"
     cors_origins: Annotated[List[str], NoDecode] = [
         "http://localhost:3000",
@@ -26,7 +24,6 @@ class Settings(BaseSettings):
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     cookie_secure: bool | None = None
     session_ttl_hours: int = 24
-    secret_key: str = "dev-route53-local-secret-change-in-prod"
     auto_seed: bool = False
 
     model_config = SettingsConfigDict(
