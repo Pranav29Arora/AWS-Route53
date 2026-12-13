@@ -32,6 +32,7 @@ npm-debug.log*
 # Local settings, SQLite sidecars and test output
 .env.*
 !.env.example
+!**/.env.example
 *.db
 *.sqlite
 *.sqlite3
